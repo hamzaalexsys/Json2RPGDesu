@@ -234,13 +234,16 @@ class Player:
     def heal(self, amount: int):
         """
         Heal the player for a specified amount.
-        
-        Args:
-            amount: Amount of health to restore
         """
+        if amount <= 0:
+            return
+        if not self.is_alive:
+            return
+        old_health = self.health
         self.health = min(self.max_health, self.health + amount)
-        print(f"{Fore.GREEN}{self.name} drinks a magical potion and heals for {amount} HP! (✿◠‿◠){Style.RESET_ALL}")
-
+        actual_healed = self.health - old_health
+        if actual_healed > 0:
+            print(f"{Fore.GREEN}{self.name} heals for {actual_healed} HP!{Style.RESET_ALL}")
     def apply_effect(self, effect: Dict):
         """
         Apply various effects to the player.
@@ -305,6 +308,10 @@ class Game:
         """
         if not self.total_scenes:
             self.total_scenes = len([k for k in self.story_data.keys() if k != 'config'])
+        if self.total_scenes == 0:
+            return 0.0
+        if self.total_scenes == 0:
+            return 0.0
         progress = (len(self.scenes_visited) / self.total_scenes) * 100
         return min(100, progress)
 
