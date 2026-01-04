@@ -1,2 +1,16 @@
 __pycache__/test.cpython-312.pyc
 __pycache__/
+
+# React Ink UI
+game/ui/ink/node_modules/
+game/ui/ink/dist/
+
+# Python
+*.pyc
+*.pyo
+venv/
+.env
+
+# IDE
+.vscode/
+.idea/

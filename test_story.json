@@ -1,0 +1,150 @@
+{
+    "config": {
+        "colors": {
+            "dialogue": "cyan",
+            "combat": "red",
+            "choices": "green",
+            "effects": "yellow",
+            "system": "white",
+            "error": "red",
+            "success": "green",
+            "spooky": "magenta",
+            "treasure": "yellow"
+        }
+    },
+    "dark_forest_edge": {
+        "title": "Edge of the Dark Forest",
+        "description": {
+            "text": "You stand at the edge of the ancient Dark Forest. The trees loom ominously above, their twisted branches forming a canopy that blocks most of the sunlight. The air is thick with the scent of damp earth and decay. A faint path disappears into the shadowy depths. You sense danger lurking within.",
+            "color": "spooky"
+        },
+        "choices": [
+            {
+                "text": "Enter the Dark Forest cautiously",
+                "next_scene": "dark_forest_path"
+            },
+            {
+                "text": "Look for another way around",
+                "next_scene": "dark_forest_edge_alt"
+            },
+            {
+                "text": "Return to the village",
+                "next_scene": "end"
+            }
+        ]
+    },
+    "dark_forest_path": {
+        "title": "Forest Path",
+        "description": {
+            "text": "You've ventured deeper into the Dark Forest. The path is narrow and overgrown with thorny vines. The light is dim, filtered through the dense canopy above. You hear distant rustling and the occasional snap of a twig. A large wolf suddenly emerges from the shadows, blocking your way forward!",
+            "color": "combat"
+        },
+        "choices": [
+            {
+                "text": "Face the wolf bravely",
+                "next_scene": "dark_forest_wolf_encounter"
+            },
+            {
+                "text": "Try to sneak around the wolf",
+                "next_scene": "dark_forest_sneak"
+            },
+            {
+                "text": "Retreat back to the forest edge",
+                "next_scene": "dark_forest_edge"
+            }
+        ]
+    },
+    "dark_forest_wolf_encounter": {
+        "title": "Wolf Encounter",
+        "description": {
+            "text": "The wolf snarls, baring sharp teeth as it crouches low, ready to pounce. Its eyes glow with a feral light in the forest gloom. You remember the brave adventurer Marcus who faced similar dangers here. The creature seems to be guarding the path deeper into the forest.",
+            "color": "combat"
+        },
+        "choices": [
+            {
+                "text": "Draw your weapon and prepare to fight",
+                "next_scene": "dark_forest_wolf_encounter"
+            },
+            {
+                "text": "Try to calm or distract the wolf",
+                "next_scene": "dark_forest_wolf_encounter"
+            },
+            {
+                "text": "Quickly retreat back down the path",
+                "next_scene": "dark_forest_path"
+            }
+        ]
+    },
+    "dark_forest_edge_alt": {
+        "title": "Forest Perimeter",
+        "description": {
+            "text": "You circle the edge of the Dark Forest, looking for an alternative route. The ancient trees seem to form an impenetrable wall in most places. You notice Marcus the adventurer nearby, studying the forest with a determined expression. He appears to be preparing to enter.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Approach Marcus the adventurer",
+                "next_scene": "dark_forest_marcus_meeting"
+            },
+            {
+                "text": "Find the main path into the forest",
+                "next_scene": "dark_forest_edge"
+            },
+            {
+                "text": "Head toward the village instead",
+                "next_scene": "end"
+            }
+        ]
+    },
+    "dark_forest_marcus_meeting": {
+        "title": "Meeting Marcus",
+        "description": {
+            "text": "Marcus turns as you approach. 'This forest holds many dangers,' he says, his hand resting on his sword hilt. 'But I've heard tales of ancient secrets hidden within. That wolf on the path is just the first obstacle. Are you heading in as well?'",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Offer to travel together through the forest",
+                "next_scene": "end"
+            },
+            {
+                "text": "Ask Marcus about the forest's dangers",
+                "next_scene": "dark_forest_marcus_meeting"
+            },
+            {
+                "text": "Decide to enter the forest alone",
+                "next_scene": "dark_forest_edge"
+            }
+        ]
+    },
+    "dark_forest_sneak": {
+        "title": "Sneaking Past",
+        "description": {
+            "text": "You move slowly, keeping low to the ground as you try to circle around the wolf. The creature seems distracted by something in the opposite direction. You manage to slip past while it's looking away, continuing deeper into the dark, ancient woods.",
+            "color": "spooky"
+        },
+        "choices": [
+            {
+                "text": "Continue deeper into the forest",
+                "next_scene": "dark_forest_wolf_encounter"
+            },
+            {
+                "text": "Double back to check on the wolf",
+                "next_scene": "dark_forest_path"
+            }
+        ]
+    },
+    "start": {
+        "title": "Beginning",
+        "description": {
+            "text": "Your adventure begins...",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Begin your journey",
+                "next_scene": "dark_forest_edge"
+            }
+        ]
+    }
+}

@@ -41,6 +41,7 @@ Examples:
   python main.py --validate story.json    Check if story file is valid
   python main.py --list-scenes story.json Show all scenes in story
   python main.py --difficulty hard        Set game difficulty
+  python main.py --ink                    Use cyberpunk neon UI (Node.js)
 
 (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧ Happy adventuring! ✧･ﾟ:*ヽ(◕ヮ◕ヽ)
 """
@@ -81,6 +82,12 @@ Examples:
         help='Use legacy terminal renderer (colorama-based)'
     )
     
+    parser.add_argument(
+        '--ink',
+        action='store_true',
+        help='Use React Ink UI (80s cyberpunk neon style, requires Node.js)'
+    )
+    
     # Utility commands
     parser.add_argument(
         '--validate', '-v',
@@ -118,6 +125,156 @@ def validate_story_file(filepath: str, verbose: bool = True) -> bool:
     Returns:
         True if valid, False otherwise
     """
+    import json
+    
+    # Direct validation without importing game modules to avoid circular imports
+    if verbose:
+        print(f"\n✧ Validating: {filepath}")
+        print("─" * 50)
+    
+    # Check if file exists
+    if not os.path.exists(filepath):
+        if verbose:
+            print(f"✗ File not found: {filepath}")
+        return False
+    
+    # Try to load JSON
+    try:
+        with open(filepath, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+    except json.JSONDecodeError as e:
+        if verbose:
+            print(f"✗ Invalid JSON: {e}")
+        return False
+    except Exception as e:
+        if verbose:
+            print(f"✗ Error reading file: {e}")
+        return False
+    
+    if verbose:
+        print(f"✓ JSON syntax is valid")
+    
+    # Validate structure
+    errors = []
+    
+    if not isinstance(data, dict):
+        errors.append("Story must be a JSON object/dictionary")
+    else:
+        # Check for start scene
+        if 'start' not in data:
+            errors.append("Missing required 'start' scene")
+        
+        # Get all scene IDs
+        scene_ids = set(data.keys()) - {'config'}
+        
+        # Validate scenes
+        for scene_id, scene in data.items():
+            if scene_id == 'config':
+                continue
+            
+            if not isinstance(scene, dict):
+                errors.append(f"Scene '{scene_id}' must be a dictionary")
+                continue
+            
+            # Check choices references
+            choices = scene.get('choices', [])
+            for i, choice in enumerate(choices):
+                if isinstance(choice, dict):
+                    # Check next_scene reference
+                    next_scene = choice.get('next_scene')
+                    if next_scene and next_scene not in scene_ids and next_scene != 'end':
+                        errors.append(
+                            f"Scene '{scene_id}' choice {i+1}: references unknown scene '{next_scene}'"
+                        )
+                    
+                    # Check combat success/failure
+                    if 'combat' in choice:
+                        success = choice.get('success')
+                        failure = choice.get('failure')
+                        if success and success not in scene_ids and success != 'end':
+                            errors.append(
+                                f"Scene '{scene_id}' combat: success references unknown scene '{success}'"
+                            )
+                        if failure and failure not in scene_ids and failure != 'end':
+                            errors.append(
+                                f"Scene '{scene_id}' combat: failure references unknown scene '{failure}'"
+                            )
+                    
+                    # Check voting_system scene references
+                    voting = choice.get('voting_system', {})
+                    if voting:
+                        for opt in voting.get('options', []):
+                            opt_scene = opt.get('scene')
+                            if opt_scene and opt_scene not in scene_ids and opt_scene != 'end':
+                                errors.append(
+                                    f"Scene '{scene_id}' voting: references unknown scene '{opt_scene}'"
+                                )
+                    
+                    # Check requires_vote scene references
+                    req_vote = choice.get('requires_vote', {})
+                    if req_vote:
+                        for key in ['success_scene', 'failure_scene']:
+                            vote_scene = req_vote.get(key)
+                            if vote_scene and vote_scene not in scene_ids and vote_scene != 'end':
+                                errors.append(
+                                    f"Scene '{scene_id}' requires_vote: {key} references unknown scene '{vote_scene}'"
+                                )
+    
+    if errors:
+        if verbose:
+            print(f"✗ Found {len(errors)} validation error(s):")
+            for error in errors:
+                print(f"  └─ {error}")
+        return False
+    
+    if verbose:
+        print(f"✓ Story structure is valid!")
+        
+        # Show stats
+        scenes = [k for k in data.keys() if k != 'config']
+        
+        print(f"\n📊 Story Statistics:")
+        print(f"  ├─ Total scenes: {len(scenes)}")
+        print(f"  ├─ Has 'start' scene: ✓")
+        
+        # Count choice types
+        combat_count = 0
+        voting_count = 0
+        simple_count = 0
+        
+        for scene_id, scene in data.items():
+            if scene_id == 'config':
+                continue
+            choices = scene.get('choices', [])
+            for choice in choices:
+                if isinstance(choice, dict):
+                    if 'combat' in choice:
+                        combat_count += 1
+                    elif 'voting_system' in choice or 'requires_vote' in choice:
+                        voting_count += 1
+                    else:
+                        simple_count += 1
+        
+        print(f"  ├─ Combat encounters: {combat_count}")
+        print(f"  ├─ Voting sequences: {voting_count}")
+        print(f"  └─ Simple choices: {simple_count}")
+        
+        # Show colors config if present
+        colors = data.get('config', {}).get('colors', {})
+        if colors:
+            print(f"\n🎨 Color Configuration:")
+            for name, value in list(colors.items())[:5]:
+                print(f"  ├─ {name}: {value}")
+            if len(colors) > 5:
+                print(f"  └─ ... and {len(colors) - 5} more")
+        
+        print(f"\n✧ Validation complete! File is ready to play.")
+    
+    return True
+
+
+def _validate_story_file_old(filepath: str, verbose: bool = True) -> bool:
+    """Old validation using StoryLoader (kept for reference)."""
     from game.story.loader import StoryLoader
     
     if verbose:
@@ -206,21 +363,28 @@ def list_scenes(filepath: str) -> bool:
     Returns:
         True if successful, False otherwise
     """
-    from game.story.loader import StoryLoader
+    import json
     
     print(f"\n✧ Scenes in: {filepath}")
     print("═" * 60)
     
-    loader = StoryLoader()
-    success, data = loader.load(filepath)
-    
-    if not success:
-        print(f"✗ Failed to load file!")
-        for error in loader.validation_errors:
-            print(f"  └─ {error}")
+    # Check if file exists
+    if not os.path.exists(filepath):
+        print(f"✗ File not found: {filepath}")
         return False
     
-    scenes = loader.get_all_scene_ids()
+    # Try to load JSON
+    try:
+        with open(filepath, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+    except json.JSONDecodeError as e:
+        print(f"✗ Invalid JSON: {e}")
+        return False
+    except Exception as e:
+        print(f"✗ Error reading file: {e}")
+        return False
+    
+    scenes = [k for k in data.keys() if k != 'config']
     
     for i, scene_id in enumerate(scenes, 1):
         scene = data.get(scene_id, {})
@@ -309,6 +473,15 @@ def run_game(args: argparse.Namespace) -> None:
         from game_engine import Game
         game = Game()
         game.run()
+    elif args.ink:
+        # Use React Ink cyberpunk neon UI
+        print("✧･ﾟ: *✧ Starting Cyberpunk Neon UI... ✧*:･ﾟ✧")
+        from game.core import GameEngine
+        from game.ui.ink_renderer import InkRenderer
+        
+        ui = InkRenderer(config_manager)
+        engine = GameEngine(ui=ui, config_manager=config_manager)
+        engine.run()
     else:
         # Use new modular engine with Rich UI
         from game.core import GameEngine
