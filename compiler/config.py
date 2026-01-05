@@ -14,6 +14,8 @@ from pathlib import Path
 if TYPE_CHECKING:
     from compiler.budget import BudgetConfig as BudgetConfigType
 
+from typing import List
+
 
 # Default per-agent token budgets
 # Agents that produce larger outputs get higher limits
@@ -27,6 +29,9 @@ DEFAULT_AGENT_TOKENS: Dict[str, int] = {
     "logic_scripter": 65536,        # Per-scene, smaller
     "fixer": 65536,                 # Repair operations, smaller
     "accuracy_verifier": 65536,     # Verification, smaller
+    "image_generator": 32768,       # Image prompt generation
+    "sound_generator": 32768,       # Sound/music prompt generation
+    "asset_coherence": 32768,       # Asset coherence validation
 }
 
 
@@ -195,6 +200,159 @@ class AccuracyConfig:
     max_verification_chunks: int = 10  # Max chunks to verify per entity
 
 
+@dataclass
+class ImageGenConfig:
+    """Configuration for AI image generation (Visual Novel assets)."""
+    enabled: bool = True
+    
+    # Provider settings - supports multiple providers with fallback
+    provider: str = field(default_factory=lambda: os.getenv("IMAGE_GEN_PROVIDER", "dalle"))  # dalle, stable_diffusion, replicate
+    fallback_provider: str = field(default_factory=lambda: os.getenv("IMAGE_GEN_FALLBACK", "replicate"))
+    
+    # Style settings
+    style_preset: str = "anime"  # anime, realistic, painterly, pixel_art, watercolor
+    art_style_prompt: str = "anime style, visual novel, high quality, detailed"
+    negative_prompt: str = "blurry, low quality, distorted, deformed, ugly, bad anatomy"
+    
+    # Output settings
+    output_dir: Path = field(default_factory=lambda: Path("output/assets/images"))
+    image_format: str = "png"  # png, jpg, webp
+    image_size: str = "1024x1024"  # Default size for generations
+    
+    # Character sprite settings
+    character_expressions: List[str] = field(default_factory=lambda: [
+        "neutral", "happy", "sad", "angry", "surprised", "thinking", "embarrassed"
+    ])
+    sprite_size: str = "512x768"  # Taller for character sprites
+    
+    # Background settings
+    background_size: str = "1920x1080"  # Wide for backgrounds
+    
+    # API Keys (loaded from environment)
+    openai_api_key: str = field(default_factory=lambda: os.getenv("OPENAI_API_KEY", ""))
+    replicate_api_token: str = field(default_factory=lambda: os.getenv("REPLICATE_API_TOKEN", ""))
+    stability_api_key: str = field(default_factory=lambda: os.getenv("STABILITY_API_KEY", ""))
+    
+    # Rate limiting
+    max_concurrent_generations: int = 3
+    retry_attempts: int = 3
+    retry_delay: float = 2.0
+    
+    # Quality settings
+    quality: str = "standard"  # standard, hd (for DALL-E)
+    guidance_scale: float = 7.5  # For Stable Diffusion
+    num_inference_steps: int = 30  # For Stable Diffusion
+    
+    def __post_init__(self):
+        self.output_dir.mkdir(parents=True, exist_ok=True)
+    
+    def get_provider_api_key(self, provider: str) -> str:
+        """Get API key for a specific provider."""
+        key_map = {
+            "dalle": self.openai_api_key,
+            "openai": self.openai_api_key,
+            "replicate": self.replicate_api_token,
+            "stable_diffusion": self.stability_api_key,
+            "stability": self.stability_api_key,
+        }
+        return key_map.get(provider.lower(), "")
+
+
+@dataclass
+class SoundGenConfig:
+    """Configuration for AI sound/music generation (Visual Novel audio assets)."""
+    enabled: bool = True
+    
+    # Provider settings
+    sfx_provider: str = field(default_factory=lambda: os.getenv("SFX_PROVIDER", "elevenlabs"))  # elevenlabs, freesound
+    music_provider: str = field(default_factory=lambda: os.getenv("MUSIC_PROVIDER", "suno"))  # suno, mubert
+    
+    # Output settings
+    output_dir: Path = field(default_factory=lambda: Path("output/assets/audio"))
+    audio_format: str = "mp3"  # mp3, wav, ogg
+    
+    # Music settings
+    bgm_duration: int = 120  # Default BGM duration in seconds (2 minutes for looping)
+    bgm_genres: List[str] = field(default_factory=lambda: [
+        "ambient", "orchestral", "piano", "electronic", "fantasy", "tension", "romantic"
+    ])
+    
+    # SFX categories
+    sfx_categories: List[str] = field(default_factory=lambda: [
+        "footsteps", "doors", "ambient", "combat", "ui", "nature", "magic", "items"
+    ])
+    
+    # API Keys (loaded from environment)
+    elevenlabs_api_key: str = field(default_factory=lambda: os.getenv("ELEVENLABS_API_KEY", ""))
+    suno_api_key: str = field(default_factory=lambda: os.getenv("SUNO_API_KEY", ""))
+    mubert_api_key: str = field(default_factory=lambda: os.getenv("MUBERT_API_KEY", ""))
+    
+    # TTS settings (for character voices)
+    tts_enabled: bool = False  # Enable text-to-speech for dialogue
+    tts_provider: str = "elevenlabs"
+    default_voice_id: str = ""  # Default ElevenLabs voice ID
+    
+    # Rate limiting
+    max_concurrent_generations: int = 2
+    retry_attempts: int = 3
+    retry_delay: float = 3.0
+    
+    # Quality settings
+    music_quality: str = "high"  # low, medium, high
+    sfx_quality: str = "high"
+    
+    def __post_init__(self):
+        self.output_dir.mkdir(parents=True, exist_ok=True)
+    
+    def get_provider_api_key(self, provider: str) -> str:
+        """Get API key for a specific provider."""
+        key_map = {
+            "elevenlabs": self.elevenlabs_api_key,
+            "suno": self.suno_api_key,
+            "mubert": self.mubert_api_key,
+        }
+        return key_map.get(provider.lower(), "")
+
+
+@dataclass
+class VisualNovelConfig:
+    """Configuration for Visual Novel specific settings."""
+    enabled: bool = True
+    
+    # UI Theme
+    ui_theme: str = "visual_novel_dark"  # visual_novel_dark, visual_novel_light, classic, modern
+    
+    # Text settings
+    text_speed: int = 30  # Characters per second
+    auto_advance: bool = False
+    auto_advance_delay: float = 2.0  # Seconds to wait before auto-advancing
+    
+    # Display settings
+    show_character_names: bool = True
+    show_scene_titles: bool = True
+    enable_transitions: bool = True
+    default_transition: str = "fade"  # fade, slide, dissolve, none
+    transition_duration: float = 0.5  # seconds
+    
+    # Audio settings
+    bgm_volume: float = 0.7
+    sfx_volume: float = 0.8
+    voice_volume: float = 1.0
+    
+    # Save/Load
+    max_save_slots: int = 20
+    enable_auto_save: bool = True
+    auto_save_interval: int = 5  # Save every N scenes
+    
+    # Gallery (CG viewer)
+    enable_gallery: bool = True
+    enable_music_room: bool = True
+    
+    # Character display
+    max_characters_on_screen: int = 3
+    character_positions: List[str] = field(default_factory=lambda: ["left", "center", "right"])
+
+
 def _default_budget_config():
     """Lazy import to avoid circular dependency."""
     from compiler.budget import BudgetConfig
@@ -212,9 +370,15 @@ class CompilerConfig:
     accuracy: AccuracyConfig = field(default_factory=AccuracyConfig)
     budget: 'BudgetConfigType' = field(default_factory=_default_budget_config)
     
+    # Visual Novel asset generation configs
+    image_gen: ImageGenConfig = field(default_factory=ImageGenConfig)
+    sound_gen: SoundGenConfig = field(default_factory=SoundGenConfig)
+    visual_novel: VisualNovelConfig = field(default_factory=VisualNovelConfig)
+    
     # Output settings
     output_path: Path = field(default_factory=lambda: Path("output"))
     story_filename: str = "story.json"
+    assets_path: Path = field(default_factory=lambda: Path("output/assets"))
     
     # Debug settings
     debug: bool = False
@@ -227,6 +391,7 @@ class CompilerConfig:
     
     def __post_init__(self):
         self.output_path.mkdir(parents=True, exist_ok=True)
+        self.assets_path.mkdir(parents=True, exist_ok=True)
     
     @classmethod
     def from_env(cls) -> "CompilerConfig":
@@ -254,6 +419,16 @@ class CompilerConfig:
                 pass
         if os.getenv("COMPILER_ENFORCE_BUDGET"):
             config.budget.enforce_limits = os.getenv("COMPILER_ENFORCE_BUDGET").lower() == "true"
+        
+        # Visual Novel / Asset generation configuration
+        if os.getenv("ENABLE_ASSET_GENERATION"):
+            enable_assets = os.getenv("ENABLE_ASSET_GENERATION").lower() == "true"
+            config.image_gen.enabled = enable_assets
+            config.sound_gen.enabled = enable_assets
+        if os.getenv("IMAGE_GEN_STYLE"):
+            config.image_gen.style_preset = os.getenv("IMAGE_GEN_STYLE")
+        if os.getenv("VISUAL_NOVEL_THEME"):
+            config.visual_novel.ui_theme = os.getenv("VISUAL_NOVEL_THEME")
             
         return config
 

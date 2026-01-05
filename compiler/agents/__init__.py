@@ -11,6 +11,7 @@ Provides specialized agents for different aspects of story generation:
 - Logic scripting
 - Issue fixing
 - Accuracy verification (source material validation)
+- Visual Novel asset generation (images, sounds)
 """
 
 from .base import BaseAgent, AgentResult
@@ -23,6 +24,11 @@ from .combat_designer import CombatDesignerAgent
 from .logic_scripter import LogicScripterAgent
 from .fixer import FixerAgent
 from .accuracy_verifier import AccuracyVerifierAgent, AccuracyReport, VerificationResult
+
+# Visual Novel asset generation agents
+from .image_generator import ImageGeneratorAgent
+from .sound_generator import SoundGeneratorAgent
+from .asset_coherence import AssetCoherenceAgent, StyleGuide
 
 __all__ = [
     "BaseAgent",
@@ -37,6 +43,11 @@ __all__ = [
     "FixerAgent",
     "AccuracyVerifierAgent",
     "AccuracyReport",
-    "VerificationResult"
+    "VerificationResult",
+    # Visual Novel agents
+    "ImageGeneratorAgent",
+    "SoundGeneratorAgent",
+    "AssetCoherenceAgent",
+    "StyleGuide",
 ]
 

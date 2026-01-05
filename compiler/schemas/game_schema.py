@@ -3,11 +3,254 @@ Pydantic models matching the Json2RPGDesu game engine JSON schema.
 
 These models provide strict validation for generated content
 to ensure compatibility with the game engine.
+
+Enhanced with Visual Novel specific models for:
+- Character sprites with expressions
+- Scene backgrounds and audio
+- UI assets and themes
 """
 
 from typing import Optional, List, Dict, Any, Literal, Union
 from pydantic import BaseModel, Field, model_validator, field_validator
 import re
+
+
+# ============================================================================
+# Visual Novel Asset Models
+# ============================================================================
+
+class CharacterExpression(BaseModel):
+    """A single character expression/pose."""
+    expression: str = Field(..., description="Expression name: neutral, happy, sad, angry, etc.")
+    image_path: str = Field(..., description="Path to the expression image file")
+    prompt_used: Optional[str] = Field(None, description="AI prompt used to generate this image")
+
+
+class CharacterAssets(BaseModel):
+    """Visual assets for a character (Visual Novel sprites)."""
+    character_id: str = Field(..., description="Character ID this asset belongs to")
+    name: str = Field(..., description="Character display name")
+    
+    # Expression sprites
+    portrait_neutral: str = Field("", description="Path to neutral expression sprite")
+    portrait_happy: str = Field("", description="Path to happy expression sprite")
+    portrait_sad: str = Field("", description="Path to sad expression sprite")
+    portrait_angry: str = Field("", description="Path to angry expression sprite")
+    portrait_surprised: str = Field("", description="Path to surprised expression sprite")
+    portrait_thinking: str = Field("", description="Path to thinking expression sprite")
+    portrait_embarrassed: str = Field("", description="Path to embarrassed expression sprite")
+    
+    # Additional expressions (flexible)
+    additional_expressions: Dict[str, str] = Field(
+        default_factory=dict,
+        description="Additional expression name -> image path mapping"
+    )
+    
+    # Voice settings
+    voice_id: Optional[str] = Field(None, description="Voice ID for TTS (e.g., ElevenLabs voice ID)")
+    voice_pitch: float = Field(1.0, ge=0.5, le=2.0, description="Voice pitch modifier")
+    
+    # Character appearance metadata (for generation prompts)
+    appearance_description: str = Field("", description="Text description of character appearance")
+    age_group: str = Field("adult", description="Age group: child, teen, adult, elderly")
+    gender: str = Field("neutral", description="Gender for sprite styling")
+    style_tags: List[str] = Field(default_factory=list, description="Style tags for image generation")
+    
+    def get_expression_path(self, expression: str) -> str:
+        """Get the image path for a specific expression."""
+        expr_map = {
+            "neutral": self.portrait_neutral,
+            "happy": self.portrait_happy,
+            "sad": self.portrait_sad,
+            "angry": self.portrait_angry,
+            "surprised": self.portrait_surprised,
+            "thinking": self.portrait_thinking,
+            "embarrassed": self.portrait_embarrassed,
+        }
+        return expr_map.get(expression, "") or self.additional_expressions.get(expression, "") or self.portrait_neutral
+
+
+class LocationAssets(BaseModel):
+    """Visual and audio assets for a location/scene background."""
+    location_id: str = Field(..., description="Location ID this asset belongs to")
+    name: str = Field(..., description="Location display name")
+    
+    # Background images (can have multiple variants)
+    background_day: str = Field("", description="Path to daytime background")
+    background_night: str = Field("", description="Path to nighttime background")
+    background_evening: str = Field("", description="Path to evening background")
+    background_default: str = Field("", description="Default background path")
+    
+    # Background variants (weather, events, etc.)
+    background_variants: Dict[str, str] = Field(
+        default_factory=dict,
+        description="Variant name -> background path (e.g., 'rain', 'snow', 'destroyed')"
+    )
+    
+    # Audio
+    bgm_path: Optional[str] = Field(None, description="Background music path for this location")
+    bgm_mood: str = Field("neutral", description="Music mood: calm, tense, happy, sad, mysterious")
+    ambient_sfx: Optional[str] = Field(None, description="Ambient sound effect loop path")
+    
+    # Location metadata for generation
+    environment_type: str = Field("interior", description="Environment: interior, exterior, fantasy")
+    setting_description: str = Field("", description="Text description for image generation")
+    style_tags: List[str] = Field(default_factory=list, description="Style tags for generation")
+    
+    def get_background(self, time_of_day: str = "default", variant: str = "") -> str:
+        """Get the appropriate background for given conditions."""
+        if variant and variant in self.background_variants:
+            return self.background_variants[variant]
+        
+        time_map = {
+            "day": self.background_day,
+            "night": self.background_night,
+            "evening": self.background_evening,
+            "default": self.background_default,
+        }
+        return time_map.get(time_of_day, "") or self.background_default
+
+
+class SceneAssets(BaseModel):
+    """Visual and audio assets specific to a scene."""
+    background: str = Field("", description="Path to scene background image")
+    background_variant: str = Field("default", description="Background variant to use")
+    
+    # Audio
+    bgm: Optional[str] = Field(None, description="Background music path (overrides location BGM)")
+    bgm_fade_in: float = Field(1.0, ge=0, description="BGM fade in duration in seconds")
+    sfx_ambient: Optional[str] = Field(None, description="Ambient sound loop path")
+    sfx_one_shot: List[str] = Field(default_factory=list, description="One-shot SFX to play on scene enter")
+    
+    # Visual effects
+    transition_effect: str = Field("fade", description="Transition: fade, slide, dissolve, none")
+    transition_duration: float = Field(0.5, ge=0, le=5.0, description="Transition duration in seconds")
+    screen_effect: Optional[str] = Field(None, description="Screen effect: shake, flash, vignette")
+    
+    # Character display
+    characters_shown: List[str] = Field(default_factory=list, description="Character IDs shown in scene")
+    character_positions: Dict[str, str] = Field(
+        default_factory=dict,
+        description="Character ID -> position (left, center, right)"
+    )
+    character_expressions: Dict[str, str] = Field(
+        default_factory=dict,
+        description="Character ID -> expression to show"
+    )
+    
+    # Special CG (full-screen illustrations)
+    cg_image: Optional[str] = Field(None, description="Path to CG image if this is a CG scene")
+    is_cg_scene: bool = Field(False, description="Whether this scene shows a CG")
+
+
+class UIAssets(BaseModel):
+    """UI-related visual assets for the Visual Novel."""
+    # Menu backgrounds
+    title_background: str = Field("", description="Title screen background")
+    menu_background: str = Field("", description="Main menu background")
+    settings_background: str = Field("", description="Settings menu background")
+    save_load_background: str = Field("", description="Save/Load screen background")
+    
+    # Dialogue box
+    dialogue_box: str = Field("", description="Dialogue box image/template")
+    dialogue_box_style: str = Field("default", description="Dialogue box style preset")
+    
+    # Buttons and UI elements
+    button_normal: str = Field("", description="Normal button state")
+    button_hover: str = Field("", description="Hovered button state")
+    button_pressed: str = Field("", description="Pressed button state")
+    
+    # Choice menu
+    choice_box: str = Field("", description="Choice option box image")
+    choice_highlight: str = Field("", description="Highlighted choice image")
+    
+    # Theme colors (hex or CSS color names)
+    primary_color: str = Field("#FF69B4", description="Primary UI color")
+    secondary_color: str = Field("#00CED1", description="Secondary UI color")
+    text_color: str = Field("#FFFFFF", description="Main text color")
+    shadow_color: str = Field("#000000", description="Text shadow color")
+    
+    # Fonts
+    dialogue_font: str = Field("", description="Font for dialogue text")
+    ui_font: str = Field("", description="Font for UI elements")
+    title_font: str = Field("", description="Font for titles")
+
+
+class SoundAssets(BaseModel):
+    """Sound effect assets for the game."""
+    # UI sounds
+    sfx_click: str = Field("", description="Button click sound")
+    sfx_hover: str = Field("", description="Button hover sound")
+    sfx_select: str = Field("", description="Selection confirm sound")
+    sfx_cancel: str = Field("", description="Cancel/back sound")
+    
+    # Dialogue sounds
+    sfx_text_blip: str = Field("", description="Text typing blip sound")
+    sfx_page_turn: str = Field("", description="Page turn / next dialogue sound")
+    
+    # Combat sounds
+    sfx_attack: str = Field("", description="Generic attack sound")
+    sfx_hit: str = Field("", description="Hit/damage sound")
+    sfx_critical: str = Field("", description="Critical hit sound")
+    sfx_miss: str = Field("", description="Miss sound")
+    sfx_heal: str = Field("", description="Healing sound")
+    sfx_victory: str = Field("", description="Battle victory jingle")
+    sfx_defeat: str = Field("", description="Battle defeat sound")
+    
+    # Ambient/environment
+    sfx_door_open: str = Field("", description="Door opening sound")
+    sfx_footsteps: str = Field("", description="Footstep sounds")
+    sfx_item_pickup: str = Field("", description="Item pickup sound")
+    
+    # Music
+    bgm_title: str = Field("", description="Title screen music")
+    bgm_menu: str = Field("", description="Menu music")
+    bgm_battle: str = Field("", description="Battle music")
+    bgm_victory: str = Field("", description="Victory fanfare")
+    bgm_gameover: str = Field("", description="Game over music")
+    
+    # Location-specific BGM stored in LocationAssets
+
+
+class AssetManifest(BaseModel):
+    """Complete manifest of all generated assets for a story."""
+    story_id: str = Field(..., description="Story identifier")
+    generated_at: str = Field("", description="ISO timestamp of generation")
+    
+    # Asset collections
+    characters: Dict[str, CharacterAssets] = Field(
+        default_factory=dict,
+        description="Character ID -> CharacterAssets mapping"
+    )
+    locations: Dict[str, LocationAssets] = Field(
+        default_factory=dict,
+        description="Location ID -> LocationAssets mapping"
+    )
+    ui: UIAssets = Field(default_factory=UIAssets, description="UI assets")
+    sounds: SoundAssets = Field(default_factory=SoundAssets, description="Sound assets")
+    
+    # Style guide used for generation
+    art_style: str = Field("anime", description="Art style used for generation")
+    style_prompt: str = Field("", description="Base style prompt used")
+    color_palette: List[str] = Field(default_factory=list, description="Color palette hex codes")
+    
+    # Generation statistics
+    total_images: int = Field(0, description="Total images generated")
+    total_audio: int = Field(0, description="Total audio files generated")
+    generation_cost_usd: float = Field(0.0, description="Estimated generation cost")
+    
+    def get_character_assets(self, character_id: str) -> Optional[CharacterAssets]:
+        """Get assets for a character."""
+        return self.characters.get(character_id)
+    
+    def get_location_assets(self, location_id: str) -> Optional[LocationAssets]:
+        """Get assets for a location."""
+        return self.locations.get(location_id)
+
+
+# ============================================================================
+# Original Game Schema Models (Enhanced with VN support)
+# ============================================================================
 
 
 class Effect(BaseModel):
@@ -252,6 +495,38 @@ class Scene(BaseModel):
     # Random encounters
     encounter_chance: float = Field(0.0, ge=0, le=1, description="Random encounter probability")
     
+    # =========== Visual Novel specific fields ===========
+    # Visual assets
+    assets: Optional[SceneAssets] = Field(None, description="Visual Novel assets for this scene")
+    location_id: Optional[str] = Field(None, description="Location ID for background lookup")
+    
+    # Character display (VN mode)
+    speaker: Optional[str] = Field(None, description="Character ID of current speaker")
+    speaker_expression: str = Field("neutral", description="Speaker's expression to display")
+    characters_visible: List[str] = Field(default_factory=list, description="Character IDs visible on screen")
+    character_positions: Dict[str, str] = Field(
+        default_factory=dict,
+        description="Character ID -> position (left, center, right, far_left, far_right)"
+    )
+    character_expressions: Dict[str, str] = Field(
+        default_factory=dict,
+        description="Character ID -> expression for non-speaker characters"
+    )
+    
+    # Audio (VN mode)
+    bgm: Optional[str] = Field(None, description="Background music to play (overrides location)")
+    bgm_action: str = Field("continue", description="BGM action: play, stop, fade_out, continue")
+    sfx: List[str] = Field(default_factory=list, description="Sound effects to play on scene enter")
+    ambient_sound: Optional[str] = Field(None, description="Ambient sound loop")
+    
+    # Visual effects
+    screen_effect: Optional[str] = Field(None, description="Screen effect: shake, flash, fade, etc.")
+    effect_intensity: float = Field(1.0, ge=0, le=2.0, description="Effect intensity")
+    
+    # CG (full-screen illustration) mode
+    cg_image: Optional[str] = Field(None, description="Path to CG image (hides characters)")
+    is_cg_scene: bool = Field(False, description="Whether to display as CG scene")
+    
     def get_all_scene_refs(self) -> List[str]:
         """Get all scene references from this scene's choices."""
         refs = []
@@ -417,6 +692,55 @@ class StoryConfig(BaseModel):
     version: str = Field("1.0.0", description="Story version")
     setting: str = Field("fantasy", description="Genre/setting")
     total_chapters: int = Field(1, ge=1, description="Total chapters")
+    
+    # =========== Visual Novel Configuration ===========
+    # Asset paths
+    assets_path: str = Field("assets/", description="Base path for all assets")
+    images_path: str = Field("assets/images/", description="Path for image assets")
+    audio_path: str = Field("assets/audio/", description="Path for audio assets")
+    
+    # VN display settings
+    visual_novel_mode: bool = Field(True, description="Enable Visual Novel display mode")
+    ui_theme: str = Field("visual_novel_dark", description="UI theme preset")
+    
+    # Audio settings
+    theme_music: str = Field("", description="Main theme music path")
+    menu_music: str = Field("", description="Menu screen music path")
+    default_bgm: str = Field("", description="Default background music")
+    
+    # UI backgrounds
+    menu_background: str = Field("", description="Main menu background image")
+    title_background: str = Field("", description="Title screen background")
+    dialogue_box_image: str = Field("", description="Custom dialogue box image")
+    
+    # Text display
+    text_speed: int = Field(30, ge=1, le=100, description="Text display speed (chars/sec)")
+    auto_advance: bool = Field(False, description="Auto-advance dialogue")
+    auto_advance_delay: float = Field(2.0, ge=0.5, le=10.0, description="Auto-advance delay in seconds")
+    
+    # Character display
+    max_characters_on_screen: int = Field(3, ge=1, le=5, description="Max characters visible")
+    character_scale: float = Field(1.0, ge=0.5, le=2.0, description="Character sprite scale")
+    
+    # Transition defaults
+    default_transition: str = Field("fade", description="Default scene transition effect")
+    transition_duration: float = Field(0.5, ge=0, le=3.0, description="Default transition duration")
+    
+    # Gallery settings
+    enable_gallery: bool = Field(True, description="Enable CG gallery")
+    enable_music_room: bool = Field(True, description="Enable music room/jukebox")
+    
+    # Character assets registry (simplified - full in AssetManifest)
+    character_assets: Dict[str, Dict[str, str]] = Field(
+        default_factory=dict,
+        description="Character ID -> expression -> image path mapping"
+    )
+    
+    # Location assets registry (simplified - full in AssetManifest)
+    location_assets: Dict[str, Dict[str, str]] = Field(
+        default_factory=dict,
+        description="Location ID -> variant -> background path mapping"
+    )
 
 
 class Story(BaseModel):

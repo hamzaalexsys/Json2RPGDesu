@@ -37,7 +37,11 @@ from compiler.agents import (
     LogicScripterAgent,
     FixerAgent,
     AccuracyVerifierAgent,
-    AccuracyReport
+    AccuracyReport,
+    # Visual Novel asset generation agents
+    ImageGeneratorAgent,
+    SoundGeneratorAgent,
+    AssetCoherenceAgent,
 )
 from compiler.validation import (
     SceneGraphBuilder,
@@ -71,7 +75,8 @@ class PipelinePhase(Enum):
     NARRATIVE = auto()
     CONSTRUCTION = auto()
     INTEGRATION = auto()
-    ACCURACY = auto()  # New: Source accuracy verification
+    ACCURACY = auto()  # Source accuracy verification
+    ASSET_GENERATION = auto()  # Visual Novel asset generation (images, sounds)
     VALIDATION = auto()
     REPAIR = auto()
     ASSEMBLY = auto()
@@ -834,20 +839,27 @@ class Orchestrator:
         else:
             logger.info("Skipping accuracy verification (disabled in config)")
         
-        # Phase 7: Validation
-        self._update_state(PipelinePhase.VALIDATION, 0.78, "Validating story graph...")
+        # Phase 7: Asset Generation (Visual Novel)
+        if self.config.image_gen.enabled or self.config.sound_gen.enabled:
+            self._update_state(PipelinePhase.ASSET_GENERATION, 0.75, "Generating Visual Novel assets...")
+            await self._generate_vn_assets()
+        else:
+            logger.info("Skipping asset generation (disabled in config)")
+        
+        # Phase 8: Validation
+        self._update_state(PipelinePhase.VALIDATION, 0.82, "Validating story graph...")
         
         validation_result = self._validate_story()
         
-        # Phase 7: Repair (if needed)
+        # Phase 9: Repair (if needed)
         if not validation_result["valid"]:
-            self._update_state(PipelinePhase.REPAIR, 0.80, "Repairing issues...")
+            self._update_state(PipelinePhase.REPAIR, 0.85, "Repairing issues...")
             await self._repair_issues()
             
             # Re-validate
             validation_result = self._validate_story()
         
-        # Phase 8: Assembly with Coverage Check
+        # Phase 10: Assembly with Coverage Check
         self._update_state(PipelinePhase.ASSEMBLY, 0.90, "Assembling final story...")
         
         # Check coverage
@@ -1772,6 +1784,182 @@ class Orchestrator:
             logger.error(f"Accuracy verification failed: {e}")
             self.state.warnings.append(f"Accuracy verification failed: {e}")
             return None
+    
+    async def _generate_vn_assets(self) -> None:
+        """
+        Generate Visual Novel assets (images and sounds).
+        
+        This phase generates:
+        - Character sprites with multiple expressions
+        - Location backgrounds
+        - UI assets
+        - Background music
+        - Sound effects
+        """
+        logger.info("")
+        logger.info("=" * 60)
+        logger.info("VISUAL NOVEL ASSET GENERATION")
+        logger.info("=" * 60)
+        
+        # Initialize agents
+        image_agent = None
+        sound_agent = None
+        coherence_agent = None
+        
+        asset_stats = {
+            "images_generated": 0,
+            "audio_generated": 0,
+            "errors": [],
+        }
+        
+        try:
+            # Initialize coherence agent for style guide
+            coherence_agent = AssetCoherenceAgent(config=self.config)
+            
+            # Extract story metadata
+            story_title = self._narrative_structure.get("title", "Unknown Story")
+            story_setting = self._narrative_structure.get("setting", "fantasy")
+            story_summary = self._narrative_structure.get("summary", "")
+            
+            # Get characters and locations from ontology
+            characters = [
+                {
+                    "id": ent.get("name", "").lower().replace(" ", "_"),
+                    "name": ent.get("name", ""),
+                    "description": ent.get("description", ""),
+                }
+                for ent in self._ontology.get("entities", [])
+                if ent.get("type") in ("person", "character", "protagonist", "antagonist", "npc")
+            ]
+            
+            locations = [
+                {
+                    "id": ent.get("name", "").lower().replace(" ", "_"),
+                    "name": ent.get("name", ""),
+                    "description": ent.get("description", ""),
+                    "mood": "neutral",
+                    "environment_type": ent.get("subtype", "interior"),
+                }
+                for ent in self._ontology.get("entities", [])
+                if ent.get("type") in ("location", "place", "room", "area")
+            ]
+            
+            logger.info(f"Found {len(characters)} characters and {len(locations)} locations for asset generation")
+            
+            # Generate style guide
+            logger.info("Analyzing story for visual style...")
+            style_result = await coherence_agent.analyze_story_for_style(
+                story_title=story_title,
+                story_setting=story_setting,
+                story_summary=story_summary,
+                characters=characters,
+                locations=locations,
+            )
+            
+            if style_result.success:
+                style_guide = style_result.data
+                logger.info(f"Style guide created: {style_guide.art_style} style")
+            else:
+                logger.warning("Could not create style guide, using defaults")
+            
+            # Generate images if enabled
+            if self.config.image_gen.enabled:
+                self._update_state(task="Generating character sprites...")
+                image_agent = ImageGeneratorAgent(config=self.config)
+                
+                if style_guide:
+                    image_agent.set_style_guide(
+                        art_style=style_guide.art_style,
+                        color_palette=style_guide.color_palette,
+                        style_prompt=style_guide.style_prompt,
+                    )
+                
+                # Generate all image assets
+                logger.info("Generating visual assets...")
+                image_result = await image_agent.generate_all_assets(
+                    characters=characters[:10],  # Limit for now
+                    locations=locations[:10],
+                    story_title=story_title,
+                    story_setting=story_setting,
+                )
+                
+                if image_result.success:
+                    stats = image_result.metadata.get("stats", {})
+                    asset_stats["images_generated"] = stats.get("total_images", 0)
+                    logger.info(f"Generated {asset_stats['images_generated']} images")
+                    
+                    # Store character/location asset paths for JSON output
+                    self.state.stats["character_assets"] = {
+                        cid: assets.model_dump() if hasattr(assets, 'model_dump') else {}
+                        for cid, assets in image_result.data.get("characters", {}).items()
+                    }
+                    self.state.stats["location_assets"] = {
+                        lid: assets.model_dump() if hasattr(assets, 'model_dump') else {}
+                        for lid, assets in image_result.data.get("locations", {}).items()
+                    }
+                else:
+                    logger.warning(f"Image generation had issues: {image_result.error}")
+                    asset_stats["errors"].append(f"Image generation: {image_result.error}")
+            
+            # Generate sounds if enabled
+            if self.config.sound_gen.enabled:
+                self._update_state(task="Generating audio assets...")
+                sound_agent = SoundGeneratorAgent(config=self.config)
+                
+                # Generate all audio assets
+                logger.info("Generating audio assets...")
+                sound_result = await sound_agent.generate_all_sound_assets(
+                    locations=locations[:10],
+                    story_setting=story_setting,
+                )
+                
+                if sound_result.success:
+                    stats = sound_result.metadata.get("stats", {})
+                    asset_stats["audio_generated"] = stats.get("total_audio_files", 0)
+                    logger.info(f"Generated {asset_stats['audio_generated']} audio files")
+                    
+                    # Store audio paths
+                    self.state.stats["audio_assets"] = sound_result.data
+                else:
+                    logger.warning(f"Sound generation had issues: {sound_result.error}")
+                    asset_stats["errors"].append(f"Sound generation: {sound_result.error}")
+            
+            # Validate coherence
+            if image_agent and self.config.image_gen.enabled:
+                logger.info("Validating asset coherence...")
+                validation_result = await coherence_agent.validate_asset_coherence(
+                    character_assets=image_result.data.get("characters", {}) if image_result.success else {},
+                    location_assets=image_result.data.get("locations", {}) if image_result.success else {},
+                )
+                
+                if not validation_result.success:
+                    for issue in validation_result.data.get("issues", []):
+                        logger.warning(f"Asset coherence issue: {issue}")
+            
+            # Log summary
+            logger.info("")
+            logger.info("Asset Generation Summary:")
+            logger.info(f"  Images generated: {asset_stats['images_generated']}")
+            logger.info(f"  Audio files generated: {asset_stats['audio_generated']}")
+            if asset_stats["errors"]:
+                logger.warning(f"  Errors: {len(asset_stats['errors'])}")
+            
+            self.state.stats["asset_generation"] = asset_stats
+            
+        except Exception as e:
+            logger.error(f"Asset generation failed: {e}")
+            self.state.warnings.append(f"Asset generation failed: {e}")
+            import traceback
+            logger.debug(traceback.format_exc())
+        
+        finally:
+            # Cleanup agents
+            if image_agent:
+                await image_agent.close()
+            if sound_agent:
+                await sound_agent.close()
+            if coherence_agent:
+                await coherence_agent.close()
     
     def _validate_story(self) -> Dict[str, Any]:
         """Validate the current story."""

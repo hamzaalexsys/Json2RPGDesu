@@ -1,0 +1,187 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom Visual Novel Styles */
+
+/* Dialogue box styling */
+.dialogue-box {
+  @apply bg-vn-dialogueBg backdrop-blur-sm border border-vn-primary/30 rounded-lg;
+  box-shadow: 0 0 20px rgba(255, 107, 157, 0.1), inset 0 0 60px rgba(0, 0, 0, 0.5);
+}
+
+/* Character name tag */
+.speaker-name {
+  @apply text-vn-primary font-display font-semibold text-lg;
+  text-shadow: 0 0 10px rgba(255, 107, 157, 0.5);
+}
+
+/* Choice buttons */
+.choice-button {
+  @apply relative px-8 py-4 bg-vn-dark/80 border border-vn-secondary/30 rounded-lg
+         text-vn-text font-body text-lg transition-all duration-300
+         hover:bg-vn-secondary/20 hover:border-vn-secondary hover:scale-105
+         focus:outline-none focus:ring-2 focus:ring-vn-secondary/50;
+}
+
+.choice-button::before {
+  content: '▸';
+  @apply absolute left-4 text-vn-secondary opacity-0 transition-opacity duration-300;
+}
+
+.choice-button:hover::before {
+  @apply opacity-100;
+}
+
+/* Character sprite styling */
+.character-sprite {
+  @apply absolute bottom-0 transition-all duration-500 ease-out;
+  filter: drop-shadow(0 0 20px rgba(0, 0, 0, 0.5));
+}
+
+.character-sprite.left {
+  @apply left-[10%];
+}
+
+.character-sprite.center {
+  @apply left-1/2 -translate-x-1/2;
+}
+
+.character-sprite.right {
+  @apply right-[10%];
+}
+
+.character-sprite.speaking {
+  filter: drop-shadow(0 0 30px rgba(255, 107, 157, 0.3)) brightness(1.1);
+}
+
+/* Background layer */
+.background-layer {
+  @apply absolute inset-0 bg-cover bg-center transition-opacity duration-1000;
+}
+
+/* Screen effects */
+.screen-fade {
+  @apply absolute inset-0 bg-black pointer-events-none transition-opacity duration-500;
+}
+
+.screen-flash {
+  @apply absolute inset-0 bg-white pointer-events-none;
+  animation: flash 0.2s ease-out;
+}
+
+@keyframes flash {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Menu styling */
+.menu-item {
+  @apply relative px-12 py-4 text-2xl font-display tracking-wider
+         text-vn-muted transition-all duration-300
+         hover:text-vn-primary hover:tracking-widest;
+}
+
+.menu-item::before {
+  content: '';
+  @apply absolute left-0 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full
+         bg-vn-primary opacity-0 transition-opacity duration-300;
+}
+
+.menu-item:hover::before,
+.menu-item.active::before {
+  @apply opacity-100;
+}
+
+/* Save slot styling */
+.save-slot {
+  @apply relative p-4 bg-vn-dark/60 border border-vn-muted/20 rounded-lg
+         transition-all duration-300 cursor-pointer
+         hover:border-vn-secondary/50 hover:bg-vn-dark/80;
+}
+
+.save-slot.empty {
+  @apply opacity-50;
+}
+
+/* Settings slider */
+.settings-slider {
+  @apply w-full h-2 bg-vn-dark rounded-full appearance-none cursor-pointer;
+}
+
+.settings-slider::-webkit-slider-thumb {
+  @apply appearance-none w-5 h-5 bg-vn-secondary rounded-full cursor-pointer
+         transition-transform duration-200 hover:scale-110;
+}
+
+/* Loading spinner */
+.vn-spinner {
+  @apply w-12 h-12 border-4 border-vn-primary/20 border-t-vn-primary rounded-full;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Typewriter cursor */
+.typewriter-cursor {
+  @apply inline-block w-0.5 h-5 bg-vn-text ml-0.5;
+  animation: blink 1s step-end infinite;
+}
+
+/* Gallery grid */
+.gallery-grid {
+  @apply grid grid-cols-3 gap-4 p-4;
+}
+
+.gallery-item {
+  @apply relative aspect-video bg-vn-dark rounded-lg overflow-hidden cursor-pointer
+         transition-transform duration-300 hover:scale-105;
+}
+
+.gallery-item.locked {
+  @apply opacity-30 cursor-not-allowed hover:scale-100;
+}
+
+.gallery-item.locked::after {
+  content: '🔒';
+  @apply absolute inset-0 flex items-center justify-center text-4xl;
+}
+
+/* Skip indicator */
+.skip-indicator {
+  @apply fixed top-4 right-4 px-4 py-2 bg-vn-dark/80 border border-vn-accent
+         rounded text-vn-accent text-sm font-body;
+}
+
+/* Auto indicator */
+.auto-indicator {
+  @apply fixed top-4 right-20 px-4 py-2 bg-vn-dark/80 border border-vn-secondary
+         rounded text-vn-secondary text-sm font-body;
+}
+
+/* Quick menu */
+.quick-menu {
+  @apply fixed bottom-4 right-4 flex gap-2;
+}
+
+.quick-menu-btn {
+  @apply w-10 h-10 flex items-center justify-center bg-vn-dark/60 
+         border border-vn-muted/30 rounded text-vn-muted text-xs
+         transition-all duration-200 hover:border-vn-secondary hover:text-vn-secondary;
+}
+
+/* Notification popup */
+.notification {
+  @apply fixed top-8 left-1/2 -translate-x-1/2 px-6 py-3 bg-vn-dark/90
+         border border-vn-accent rounded-lg text-vn-accent font-body
+         animate-slide-up;
+}
+
+/* Achievement popup */
+.achievement-popup {
+  @apply fixed top-20 right-8 p-4 bg-gradient-to-r from-vn-dark to-vn-dark/90
+         border border-vn-accent rounded-lg animate-slide-in-right;
+}
+
