@@ -363,3 +363,4 @@ def get_emoticon_for_state(state: str) -> str:
     }
     return state_map.get(state, emoticons.peaceful)
 
+

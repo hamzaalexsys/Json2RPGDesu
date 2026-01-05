@@ -76,7 +76,7 @@ class StoryOptimizer:
         
         while queue:
             current = queue.popleft()
-            if current in reachable or current == "end":
+            if current in reachable:
                 continue
             
             reachable.add(current)
@@ -86,6 +86,12 @@ class StoryOptimizer:
                 for ref in refs:
                     if ref not in reachable:
                         queue.append(ref)
+        
+        # Always keep "end" and "game_over" if they exist (they are terminal scenes)
+        if "end" in scenes:
+            reachable.add("end")
+        if "game_over" in scenes:
+            reachable.add("game_over")
         
         # Keep only reachable scenes
         filtered = {k: v for k, v in scenes.items() if k in reachable}

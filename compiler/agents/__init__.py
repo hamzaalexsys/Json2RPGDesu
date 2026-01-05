@@ -10,6 +10,7 @@ Provides specialized agents for different aspects of story generation:
 - Combat design
 - Logic scripting
 - Issue fixing
+- Accuracy verification (source material validation)
 """
 
 from .base import BaseAgent, AgentResult
@@ -21,6 +22,7 @@ from .npc_spawner import NPCSpawnerAgent
 from .combat_designer import CombatDesignerAgent
 from .logic_scripter import LogicScripterAgent
 from .fixer import FixerAgent
+from .accuracy_verifier import AccuracyVerifierAgent, AccuracyReport, VerificationResult
 
 __all__ = [
     "BaseAgent",
@@ -32,6 +34,9 @@ __all__ = [
     "NPCSpawnerAgent",
     "CombatDesignerAgent",
     "LogicScripterAgent",
-    "FixerAgent"
+    "FixerAgent",
+    "AccuracyVerifierAgent",
+    "AccuracyReport",
+    "VerificationResult"
 ]
 

@@ -11,6 +11,8 @@ Implements the full 13-table schema for storing:
 """
 
 import json
+import logging
+import os
 from datetime import datetime
 from typing import Optional, Dict, Any, List
 from sqlalchemy import (
@@ -438,8 +440,51 @@ def get_engine() -> Engine:
     global _engine
     if _engine is None:
         config = get_config()
-        db_url = f"sqlite:///{config.database.sqlite_path}"
-        _engine = create_engine(db_url, echo=config.debug)
+        logger = logging.getLogger(__name__)
+        
+        # Check if we're in OneDrive - use temp directory to avoid sync issues
+        cwd = os.getcwd()
+        is_onedrive = "OneDrive" in cwd
+        
+        if is_onedrive:
+            # Use temp file database to avoid OneDrive locking issues
+            # (in-memory doesn't work because each session gets separate DB)
+            import tempfile
+            temp_dir = os.path.join(tempfile.gettempdir(), "json2rpg_compiler")
+            os.makedirs(temp_dir, exist_ok=True)
+            db_path = os.path.join(temp_dir, "compiler.db")
+            db_url = f"sqlite:///{db_path}"
+            logger.warning(f"OneDrive detected. Using temp database: {db_path}")
+        else:
+            db_path = str(config.database.sqlite_path)
+            db_url = f"sqlite:///{db_path}"
+        
+        # Create engine with file-based DB settings
+        _engine = create_engine(
+            db_url,
+            echo=config.debug,
+            connect_args={
+                "timeout": 60,
+                "check_same_thread": False
+            },
+            pool_pre_ping=True,
+            pool_recycle=3600
+        )
+        
+        # Enable WAL mode for better concurrency
+        from sqlalchemy import event
+        
+        @event.listens_for(_engine, "connect")
+        def set_sqlite_pragma(dbapi_connection, connection_record):
+            cursor = dbapi_connection.cursor()
+            try:
+                cursor.execute("PRAGMA journal_mode=WAL")
+                cursor.execute("PRAGMA synchronous=NORMAL")
+                cursor.execute("PRAGMA busy_timeout=60000")
+            except Exception:
+                pass  # Ignore pragma errors
+            cursor.close()
+    
     return _engine
 
 
@@ -451,8 +496,24 @@ def get_session() -> Session:
     return _SessionLocal()
 
 
+def dispose_engine() -> None:
+    """Dispose of the engine and reset globals."""
+    global _engine, _SessionLocal
+    if _engine is not None:
+        _engine.dispose()
+        _engine = None
+        _SessionLocal = None
+
+
 def init_db() -> None:
     """Initialize the database, creating all tables."""
+    # Reset any existing connections first
+    global _engine, _SessionLocal
+    if _engine is not None:
+        _engine.dispose()
+        _engine = None
+        _SessionLocal = None
+    
     engine = get_engine()
     Base.metadata.create_all(engine)
 

@@ -379,15 +379,19 @@ class LLMClient:
             raise
     
     async def _generate_streaming(self, body: Dict[str, Any], attempt: int = 0) -> LLMResponse:
-        """Handle streaming API request."""
+        """Handle streaming API request with progress feedback."""
         url = self.config.api_url
         headers = self._build_headers()
         
         logger.debug(f"  Making streaming POST request to {url}")
+        logger.info("  Streaming LLM response (this may take a while for long outputs)...")
         
         full_content = []
         finish_reason = "unknown"
         chunks_received = 0
+        last_progress_log = time.time()
+        chars_received = 0
+        progress_dots = 0
         
         try:
             async with self._session.post(
@@ -408,7 +412,7 @@ class LLMClient:
                         data = line[6:]
                         
                         if data == "[DONE]":
-                            logger.debug(f"  Stream complete (received {chunks_received} chunks)")
+                            logger.info(f"  Stream complete (received {chunks_received} chunks, {chars_received} chars)")
                             break
                         
                         try:
@@ -418,19 +422,33 @@ class LLMClient:
                                 choice = chunk["choices"][0]
                                 delta = choice.get("delta", {})
                                 
-                                if "content" in delta:
-                                    full_content.append(delta["content"])
+                                if "content" in delta and delta["content"] is not None:
+                                    content_chunk = delta["content"]
+                                    full_content.append(content_chunk)
+                                    chunks_received += 1
+                                    chars_received += len(content_chunk)
+                                    
+                                    # Log progress every 2 seconds or every 50 chunks
+                                    current_time = time.time()
+                                    if chunks_received % 50 == 0 or (current_time - last_progress_log) >= 2.0:
+                                        # Visual progress indicator
+                                        progress_dots = (progress_dots % 3) + 1
+                                        dots = "." * progress_dots
+                                        logger.info(f"  ... received {chunks_received} chunks ({chars_received} chars so far){dots}")
+                                        last_progress_log = current_time
                                 
-                                if "finish_reason" in choice:
-                                    finish_reason = choice["finish_reason"] or finish_reason
-                                    logger.debug(f"  Finish reason: {finish_reason}")
+                                # Only update and log finish_reason when it's actually set (not null)
+                                chunk_finish_reason = choice.get("finish_reason")
+                                if chunk_finish_reason:  # Only if not None/null
+                                    finish_reason = chunk_finish_reason
+                                    logger.debug(f"  Stream finished with reason: {finish_reason}")
                         
                         except json.JSONDecodeError as e:
                             logger.warning(f"  Failed to parse streaming chunk: {e}")
                             logger.debug(f"  Chunk data: {data[:100]}...")
                             continue
                 
-                logger.debug(f"  Streaming complete. Total content length: {len(''.join(full_content))} chars")
+                logger.info(f"  Streaming complete. Total: {len(''.join(full_content))} chars in {chunks_received} chunks")
                 
                 return LLMResponse(
                     content="".join(full_content),

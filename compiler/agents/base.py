@@ -2,21 +2,27 @@
 Base agent class with ReAct pattern and self-healing capabilities.
 
 All specialized agents inherit from this base class.
+
+Enhanced with:
+- Truncation continuation: When LLM output is truncated, request continuation
+- Per-agent token configuration
+- Improved JSON repair for truncated responses
 """
 
 import asyncio
 import hashlib
+import re
 import uuid
 import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Optional, Dict, Any, List, Type
+from typing import Optional, Dict, Any, List, Type, Tuple
 
 from pydantic import BaseModel, ValidationError
 
-from compiler.config import get_config
+from compiler.config import get_config, LLMConfig
 from compiler.llm.client import LLMClient, LLMResponse
 from compiler.llm.response_parser import ResponseParser, extract_json
 
@@ -170,6 +176,239 @@ class BaseAgent(ABC):
         
         return "\n\n".join(parts)
     
+    def _repair_truncated_json(self, text: str) -> str:
+        """
+        Attempt to repair truncated JSON by closing open brackets.
+        
+        This is a best-effort repair for when LLM output is cut off due to max_tokens.
+        """
+        if not text:
+            return text
+        
+        # Try to find the JSON part
+        json_match = re.search(r'```json\s*(.*?)(?:```|$)', text, re.DOTALL)
+        if json_match:
+            json_text = json_match.group(1)
+        elif text.strip().startswith('{') or text.strip().startswith('['):
+            json_text = text.strip()
+        else:
+            return text
+        
+        # Count open brackets
+        open_braces = json_text.count('{') - json_text.count('}')
+        open_brackets = json_text.count('[') - json_text.count(']')
+        
+        # Only repair if brackets are unbalanced
+        if open_braces <= 0 and open_brackets <= 0:
+            return text
+        
+        logger.debug(f"[Agent:{self.agent_name}] Repairing truncated JSON: {open_braces} braces, {open_brackets} brackets to close")
+        
+        # Try to close at a reasonable point (after a comma or colon)
+        repair_point = len(json_text)
+        for i in range(len(json_text) - 1, max(0, len(json_text) - 100), -1):
+            if json_text[i] in ',:"\'':
+                # Find a good cut point
+                if json_text[i] == ',':
+                    repair_point = i
+                    break
+                elif json_text[i] == ':':
+                    # We're in the middle of a value, add a placeholder
+                    repair_point = i + 1
+                    break
+        
+        # Truncate at repair point
+        repaired = json_text[:repair_point]
+        
+        # Remove trailing incomplete values (after last comma)
+        last_comma = repaired.rfind(',')
+        if last_comma > repaired.rfind('}') and last_comma > repaired.rfind(']'):
+            repaired = repaired[:last_comma]
+        
+        # Close brackets
+        repaired += ']' * open_brackets
+        repaired += '}' * open_braces
+        
+        # Wrap back in code block if original had it
+        if '```json' in text:
+            return f"```json\n{repaired}\n```"
+        
+        return repaired
+    
+    async def _handle_truncation_with_continuation(
+        self,
+        partial_response: str,
+        system_prompt: str,
+        original_user_prompt: str
+    ) -> Tuple[str, bool]:
+        """
+        Handle truncated response by requesting continuation from LLM.
+        
+        Args:
+            partial_response: The truncated response
+            system_prompt: Original system prompt
+            original_user_prompt: Original user prompt
+            
+        Returns:
+            Tuple of (merged_response, was_continued)
+        """
+        config = get_config()
+        
+        if not config.llm.enable_continuation:
+            logger.debug(f"[Agent:{self.agent_name}] Continuation disabled, using JSON repair only")
+            return self._repair_truncated_json(partial_response), False
+        
+        logger.info(f"[Agent:{self.agent_name}] Response truncated, attempting continuation...")
+        
+        full_response = partial_response
+        continuation_count = 0
+        max_continuations = config.llm.max_continuations
+        
+        while continuation_count < max_continuations:
+            continuation_count += 1
+            
+            # Build continuation prompt
+            continuation_prompt = self._build_continuation_prompt(
+                full_response, original_user_prompt
+            )
+            
+            logger.info(f"[Agent:{self.agent_name}] Requesting continuation {continuation_count}/{max_continuations}")
+            
+            try:
+                async with self.client as client:
+                    cont_response = await client.generate(
+                        system_prompt=system_prompt,
+                        user_prompt=continuation_prompt,
+                        max_tokens=config.llm.get_max_tokens_for_agent(self.agent_name),
+                        stream=True
+                    )
+                
+                if not cont_response.content:
+                    logger.warning(f"[Agent:{self.agent_name}] Empty continuation response")
+                    break
+                
+                # Merge responses
+                full_response = self._merge_responses(full_response, cont_response.content)
+                
+                logger.debug(f"[Agent:{self.agent_name}] Merged response: {len(full_response)} chars")
+                
+                # Check if still truncated
+                if cont_response.finish_reason != "length":
+                    logger.info(f"[Agent:{self.agent_name}] Continuation complete after {continuation_count} continuations")
+                    return full_response, True
+                
+                logger.warning(f"[Agent:{self.agent_name}] Continuation also truncated, continuing...")
+                
+            except Exception as e:
+                logger.error(f"[Agent:{self.agent_name}] Continuation failed: {e}")
+                break
+        
+        # If we've exhausted continuations, try to repair what we have
+        if continuation_count >= max_continuations:
+            logger.warning(f"[Agent:{self.agent_name}] Max continuations ({max_continuations}) reached, repairing result")
+        
+        return self._repair_truncated_json(full_response), continuation_count > 0
+    
+    def _build_continuation_prompt(
+        self,
+        partial_response: str,
+        original_prompt: str
+    ) -> str:
+        """Build a prompt to request continuation of truncated response."""
+        # Get the last portion of the partial response for context
+        last_chars = 1000
+        context_end = partial_response[-last_chars:] if len(partial_response) > last_chars else partial_response
+        
+        return f"""Your previous response was TRUNCATED due to length limits. Continue EXACTLY from where you left off.
+
+ORIGINAL TASK:
+{original_prompt[:2000]}...
+
+YOUR TRUNCATED RESPONSE ENDED WITH:
+```
+{context_end}
+```
+
+IMPORTANT INSTRUCTIONS:
+1. Continue EXACTLY from where the response was cut off
+2. Do NOT repeat content already provided
+3. Do NOT add any preamble like "Here is the continuation"
+4. Output ONLY the raw continuation JSON/content
+5. Make sure to properly close all JSON brackets/braces
+
+CONTINUE FROM THE CUT-OFF POINT:"""
+    
+    def _merge_responses(self, partial: str, continuation: str) -> str:
+        """
+        Merge a partial response with its continuation.
+        
+        Handles JSON merging by finding the cut point and joining.
+        """
+        # Clean up continuation (remove markdown fences if present at start)
+        continuation = continuation.strip()
+        if continuation.startswith("```json"):
+            continuation = continuation[7:]
+        elif continuation.startswith("```"):
+            continuation = continuation[3:]
+        if continuation.endswith("```"):
+            continuation = continuation[:-3]
+        continuation = continuation.strip()
+        
+        # Extract JSON part from partial
+        json_match = re.search(r'```json\s*(.*?)$', partial, re.DOTALL)
+        if json_match:
+            partial_json = json_match.group(1)
+            prefix = partial[:json_match.start()] + "```json\n"
+        elif partial.strip().startswith('{') or partial.strip().startswith('['):
+            partial_json = partial.strip()
+            prefix = ""
+        else:
+            # No JSON detected, just concatenate
+            return partial + continuation
+        
+        # Remove any trailing incomplete parts from partial
+        # Find where we can safely join (after a complete value)
+        safe_point = len(partial_json)
+        
+        # Look for last complete JSON value (ends with ", " or "} " or "] ")
+        for i in range(len(partial_json) - 1, max(0, len(partial_json) - 200), -1):
+            if partial_json[i] == ',' or partial_json[i] in ']}':
+                safe_point = i + 1
+                break
+            elif partial_json[i] == '"':
+                # Might be end of string value, check if followed by comma/bracket
+                if i < len(partial_json) - 1 and partial_json[i + 1] in ',]}':
+                    safe_point = i + 2
+                    break
+        
+        # Trim partial to safe point
+        partial_json = partial_json[:safe_point]
+        
+        # Trim continuation start if it overlaps
+        # Look for overlap of up to 100 chars
+        for overlap_len in range(min(100, len(partial_json), len(continuation)), 0, -1):
+            if partial_json[-overlap_len:] == continuation[:overlap_len]:
+                continuation = continuation[overlap_len:]
+                break
+        
+        # Join
+        merged = partial_json.rstrip() + continuation
+        
+        # Wrap in code block if original had it
+        if prefix:
+            return prefix + merged + "\n```"
+        
+        return merged
+    
+    def _get_max_tokens(self) -> int:
+        """Get the max_tokens setting for this agent."""
+        config = get_config()
+        return config.llm.get_max_tokens_for_agent(self.agent_name)
+    
+    def _build_system_prompt(self, context: Dict[str, Any]) -> str:
+        """Build the system prompt. Override in subclasses if needed."""
+        return self._load_system_prompt()
+    
     async def execute(self, context: Dict[str, Any]) -> AgentResult:
         """
         Execute the agent with the given context.
@@ -246,7 +485,7 @@ class BaseAgent(ABC):
                         response = await client.generate(
                             system_prompt=system_prompt,
                             user_prompt=user_prompt,
-                            stream=False
+                            stream=True  # Enable streaming to show progress and avoid timeouts
                         )
                 except Exception as llm_error:
                     elapsed_attempt = int((datetime.now() - attempt_start).total_seconds() * 1000)
@@ -266,6 +505,22 @@ class BaseAgent(ABC):
                 raw_response = response.content
                 logger.debug(f"[Agent:{self.agent_name}] Got response: {len(raw_response)} chars")
                 logger.debug(f"[Agent:{self.agent_name}] Response preview: {raw_response[:200]}...")
+                
+                # Check for truncated response
+                if response.finish_reason == "length":
+                    logger.warning(f"[Agent:{self.agent_name}] Response was TRUNCATED (finish_reason=length). "
+                                   f"Output may be incomplete. Attempting continuation...")
+                    
+                    # Try continuation first, then repair
+                    raw_response, was_continued = await self._handle_truncation_with_continuation(
+                        raw_response, system_prompt, user_prompt
+                    )
+                    response.content = raw_response
+                    
+                    if was_continued:
+                        logger.info(f"[Agent:{self.agent_name}] Response continued successfully: {len(raw_response)} chars")
+                    else:
+                        logger.warning(f"[Agent:{self.agent_name}] Response repaired (not continued): {len(raw_response)} chars")
                 
                 # Process response
                 logger.debug(f"[Agent:{self.agent_name}] Processing response...")

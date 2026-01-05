@@ -2,11 +2,17 @@
 Relationship Mapper Agent - Phase 2b
 
 Maps relationships between entities extracted from the text.
+
+Enhanced with:
+- Batched entity processing for large books (100+ entities)
+- Deduplication of relationships across batches
+- Incremental relationship building to avoid truncation
 """
 
 import traceback
-from typing import Optional, Dict, Any, List
+from typing import Optional, Dict, Any, List, Set
 
+from compiler.config import get_config
 from compiler.llm.client import LLMResponse
 from compiler.llm.response_parser import extract_json
 from .base import BaseAgent, AgentResult
@@ -182,6 +188,8 @@ class RelationshipMapperAgent(BaseAgent):
         """
         Map relationships for a complete ontology.
         
+        Enhanced with batched processing for large entity sets.
+        
         Args:
             entities: All extracted entities
             text_chunks: Text chunks for context
@@ -189,6 +197,24 @@ class RelationshipMapperAgent(BaseAgent):
         Returns:
             AgentResult with all relationships
         """
+        config = get_config()
+        batch_size = config.entity_batch_size
+        
+        # Check if we need batched processing
+        if len(entities) > batch_size:
+            logger.info(f"Large entity set ({len(entities)} entities > {batch_size}). "
+                       f"Using batched relationship mapping.")
+            return await self._map_for_ontology_batched(entities, text_chunks, batch_size)
+        
+        # Standard single-call mapping for smaller entity sets
+        return await self._map_for_ontology_single(entities, text_chunks)
+    
+    async def _map_for_ontology_single(
+        self,
+        entities: List[Dict[str, Any]],
+        text_chunks: List[str]
+    ) -> AgentResult:
+        """Single-call relationship mapping for smaller entity sets."""
         # Combine text chunks for context (with truncation)
         combined_text = "\n\n".join(text_chunks)
         if len(combined_text) > 10000:
@@ -200,4 +226,237 @@ class RelationshipMapperAgent(BaseAgent):
         })
         
         return result
+    
+    async def _map_for_ontology_batched(
+        self,
+        entities: List[Dict[str, Any]],
+        text_chunks: List[str],
+        batch_size: int
+    ) -> AgentResult:
+        """
+        Batched relationship mapping for large entity sets.
+        
+        Strategy:
+        1. Group entities by type for better relationship discovery
+        2. Process batches with overlap to catch cross-batch relationships
+        3. Include key entities (protagonists, main locations) in every batch
+        4. Deduplicate relationships across batches
+        """
+        logger.info(f"Starting batched relationship mapping: {len(entities)} entities, batch_size={batch_size}")
+        
+        # Identify key entities that should appear in every batch
+        key_entities = self._identify_key_entities(entities, text_chunks)
+        logger.info(f"Identified {len(key_entities)} key entities to include in all batches")
+        
+        # Group remaining entities
+        non_key_entities = [e for e in entities if e not in key_entities]
+        
+        # Combine text chunks for context
+        combined_text = "\n\n".join(text_chunks)
+        if len(combined_text) > 8000:
+            combined_text = combined_text[:8000] + "..."
+        
+        all_relationships: List[Dict[str, Any]] = []
+        seen_relationship_ids: Set[str] = set()
+        
+        # Process batches
+        total_batches = (len(non_key_entities) + batch_size - 1) // batch_size
+        
+        for i in range(0, len(non_key_entities), batch_size):
+            batch_num = (i // batch_size) + 1
+            batch_entities = non_key_entities[i:i + batch_size]
+            
+            # Add key entities to this batch
+            full_batch = key_entities + batch_entities
+            
+            logger.info(f"Processing batch {batch_num}/{total_batches}: "
+                       f"{len(batch_entities)} entities + {len(key_entities)} key entities")
+            
+            # Get existing relationship types for context (helps LLM avoid duplicates)
+            existing_rel_summary = self._summarize_existing_relationships(all_relationships)
+            
+            batch_result = await self._process_entity_batch(
+                full_batch, combined_text, existing_rel_summary
+            )
+            
+            if batch_result.success:
+                batch_rels = batch_result.data.get("relationships", [])
+                
+                # Deduplicate
+                new_rels = []
+                for rel in batch_rels:
+                    rel_id = rel.get("id", f"{rel.get('source')}_{rel.get('type')}_{rel.get('target')}")
+                    if rel_id not in seen_relationship_ids:
+                        seen_relationship_ids.add(rel_id)
+                        new_rels.append(rel)
+                
+                all_relationships.extend(new_rels)
+                logger.info(f"  Batch {batch_num} added {len(new_rels)} unique relationships")
+            else:
+                logger.warning(f"  Batch {batch_num} failed: {batch_result.error}")
+        
+        # Process cross-type relationships (characters to locations, etc.)
+        logger.info("Processing cross-type relationships...")
+        cross_type_rels = await self._map_cross_type_relationships(
+            entities, combined_text, seen_relationship_ids
+        )
+        all_relationships.extend(cross_type_rels)
+        
+        logger.info(f"Batched mapping complete: {len(all_relationships)} total relationships")
+        
+        return AgentResult(
+            success=True,
+            data={"relationships": all_relationships}
+        )
+    
+    def _identify_key_entities(
+        self,
+        entities: List[Dict[str, Any]],
+        text_chunks: List[str]
+    ) -> List[Dict[str, Any]]:
+        """
+        Identify key entities that should appear in every batch.
+        
+        Key entities are:
+        - Main protagonists/antagonists
+        - Central locations
+        - Entities mentioned in many chunks
+        """
+        combined_text = " ".join(text_chunks).lower()
+        
+        # Score entities by mention frequency
+        scored = []
+        for entity in entities:
+            name = entity.get("name", "").lower()
+            # Count approximate mentions
+            count = combined_text.count(name)
+            scored.append((entity, count))
+        
+        # Sort by frequency
+        scored.sort(key=lambda x: x[1], reverse=True)
+        
+        # Take top entities (limit to avoid too large batches)
+        # ~5-10 key entities is reasonable
+        key_count = min(10, len(entities) // 5)
+        return [e for e, _ in scored[:key_count]]
+    
+    def _summarize_existing_relationships(
+        self,
+        relationships: List[Dict[str, Any]]
+    ) -> str:
+        """Summarize existing relationships to avoid duplicates in next batch."""
+        if not relationships:
+            return ""
+        
+        # Group by type
+        by_type: Dict[str, int] = {}
+        for rel in relationships:
+            rtype = rel.get("type", "related_to")
+            by_type[rtype] = by_type.get(rtype, 0) + 1
+        
+        summary = "EXISTING RELATIONSHIPS (avoid duplicating these types):\n"
+        for rtype, count in by_type.items():
+            summary += f"- {rtype}: {count} relationships found\n"
+        
+        return summary
+    
+    async def _process_entity_batch(
+        self,
+        entities: List[Dict[str, Any]],
+        text: str,
+        existing_summary: str
+    ) -> AgentResult:
+        """Process a batch of entities for relationships."""
+        context = {
+            "entities": entities,
+            "text": text
+        }
+        
+        if existing_summary:
+            context["existing_relationships_summary"] = existing_summary
+        
+        return await self.execute(context)
+    
+    async def _map_cross_type_relationships(
+        self,
+        entities: List[Dict[str, Any]],
+        text: str,
+        existing_ids: Set[str]
+    ) -> List[Dict[str, Any]]:
+        """
+        Map relationships between different entity types.
+        
+        Focus on:
+        - Characters located_at locations
+        - Enemies guarding locations
+        - Items owned by characters
+        """
+        # Group entities by type
+        by_type: Dict[str, List[Dict[str, Any]]] = {}
+        for e in entities:
+            etype = e.get("type", "unknown")
+            if etype not in by_type:
+                by_type[etype] = []
+            by_type[etype].append(e)
+        
+        # Create cross-type prompt
+        characters = by_type.get("character", [])[:20]
+        locations = by_type.get("location", [])[:20]
+        enemies = by_type.get("enemy", [])[:15]
+        items = by_type.get("item", [])[:15]
+        
+        if not (characters and locations):
+            return []
+        
+        cross_prompt = f"""CROSS-TYPE RELATIONSHIP MAPPING
+
+CHARACTERS ({len(characters)}):
+{chr(10).join(f"- {c['id']}: {c['name']}" for c in characters)}
+
+LOCATIONS ({len(locations)}):
+{chr(10).join(f"- {l['id']}: {l['name']}" for l in locations)}
+
+ENEMIES ({len(enemies)}):
+{chr(10).join(f"- {e['id']}: {e['name']}" for e in enemies)}
+
+ITEMS ({len(items)}):
+{chr(10).join(f"- {i['id']}: {i['name']}" for i in items)}
+
+RELEVANT TEXT:
+{text[:4000]}
+
+TASK: Map CROSS-TYPE relationships only:
+1. Characters located_at locations
+2. Enemies located_at or guards locations  
+3. Characters owns items
+4. Location leads_to other locations
+
+Focus on the most important relationships. Output JSON with 'relationships' array."""
+        
+        try:
+            response = await self.client.generate(
+                system_prompt=self._build_system_prompt({}),
+                user_prompt=cross_prompt,
+                max_tokens=8192
+            )
+            
+            data = extract_json(response.content)
+            if data and "relationships" in data:
+                # Filter out duplicates
+                valid_entity_ids = {e["id"] for e in entities}
+                new_rels = []
+                
+                for rel in data["relationships"]:
+                    normalized = self._normalize_relationship(rel, valid_entity_ids)
+                    if normalized:
+                        rel_id = normalized["id"]
+                        if rel_id not in existing_ids:
+                            new_rels.append(normalized)
+                
+                logger.info(f"Cross-type mapping added {len(new_rels)} relationships")
+                return new_rels
+        except Exception as e:
+            logger.warning(f"Cross-type relationship mapping failed: {e}")
+        
+        return []
 

@@ -72,11 +72,14 @@ async def compile_story(input_path=None, text=None, output="compiled_story.json"
         print("")
         print("=" * 60)
         
-        if result["success"]:
-            # Save the story
-            output_path = Path(output)
+        # Always save the story if we have one (even with validation issues)
+        output_path = Path(output)
+        if result.get("story"):
             saved_path = orchestrator.save_story(result["story"], output_path.name, output_path.parent or Path("."))
-            
+        else:
+            saved_path = None
+        
+        if result["success"]:
             print("[SUCCESS] COMPILATION SUCCESSFUL!")
             print("=" * 60)
             print(f"Output file: {saved_path}")
@@ -101,9 +104,17 @@ async def compile_story(input_path=None, text=None, output="compiled_story.json"
             
             return True
         else:
-            print("[FAILED] COMPILATION FAILED!")
+            print("[WARNING] COMPILATION COMPLETED WITH ISSUES!")
             print("=" * 60)
-            print("Issues found:")
+            if saved_path:
+                print(f"Output file: {saved_path} (saved despite validation issues)")
+                print(f"Statistics:")
+                print(f"   - Scenes: {result['stats'].get('scene_count', result['stats'].get('total_scenes', 0))}")
+                print(f"   - Entities: {result['stats'].get('entity_count', 0)}")
+                print(f"   - Relationships: {result['stats'].get('relationship_count', 0)}")
+                print(f"   - Duration: {result['stats'].get('duration_seconds', 0):.1f}s")
+            print("")
+            print("Validation issues found:")
             for issue in result.get("issues", [])[:10]:
                 issue_type = issue.get('type', 'ERROR')
                 issue_msg = issue.get('message', 'Unknown error')
@@ -111,6 +122,11 @@ async def compile_story(input_path=None, text=None, output="compiled_story.json"
             
             if len(result.get("issues", [])) > 10:
                 print(f"   ... and {len(result['issues']) - 10} more issues")
+            
+            if saved_path:
+                print("")
+                print(f"Story was saved. You can still try to play it:")
+                print(f"   python main.py --story {saved_path}")
             
             return False
             

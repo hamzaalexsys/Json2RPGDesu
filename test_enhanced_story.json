@@ -1,0 +1,28 @@
+{
+    "config": {
+        "colors": {
+            "dialogue": "cyan",
+            "combat": "red",
+            "choices": "green",
+            "effects": "yellow",
+            "system": "white",
+            "error": "red",
+            "success": "green",
+            "spooky": "magenta",
+            "treasure": "yellow"
+        }
+    },
+    "start": {
+        "title": "Beginning",
+        "description": {
+            "text": "Your adventure begins...",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Begin your journey",
+                "next_scene": "end"
+            }
+        ]
+    }
+}

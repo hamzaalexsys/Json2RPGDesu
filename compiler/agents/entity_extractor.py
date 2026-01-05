@@ -102,6 +102,20 @@ class EntityExtractorAgent(BaseAgent):
         validated_entities = []
         for i, entity in enumerate(data.get("entities", [])):
             try:
+                # Handle case where entity is a string (truncated response)
+                if isinstance(entity, str):
+                    logger.warning(f"[EntityExtractor] Entity {i} is a string (truncated?), converting: {entity}")
+                    # Try to create a basic entity from the string
+                    entity = {
+                        "id": entity.lower().replace(" ", "_"),
+                        "type": "character",  # Default assumption
+                        "name": entity
+                    }
+                
+                if not isinstance(entity, dict):
+                    logger.warning(f"[EntityExtractor] Entity {i} is not a dict, skipping: {type(entity)}")
+                    continue
+                
                 if self._validate_entity(entity):
                     normalized = self._normalize_entity(entity)
                     validated_entities.append(normalized)

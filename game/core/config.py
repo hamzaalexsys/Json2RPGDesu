@@ -51,7 +51,7 @@ class PlayerConfig:
     default_health: int = 100
     default_attack: int = 10
     default_defense: int = 10
-    max_players: int = 4
+    max_players: int = 1
     min_players: int = 1
     dice_sides: int = 20
     damage_dice_sides: int = 6

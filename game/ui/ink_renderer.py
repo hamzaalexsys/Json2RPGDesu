@@ -398,3 +398,4 @@ def create_ink_renderer(config_manager=None) -> InkRenderer:
     """Create a new Ink renderer instance."""
     return InkRenderer(config_manager)
 
+
