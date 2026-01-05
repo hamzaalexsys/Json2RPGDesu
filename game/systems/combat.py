@@ -28,6 +28,12 @@ class CombatAction(Enum):
     HEAL = auto()
     SPECIAL = auto()
     FLEE = auto()
+    USE_SKILL = auto()
+    USE_ITEM = auto()
+
+
+# Import EnemyBehavior from enemy module for consistency
+from game.entities.enemy import EnemyBehavior
 
 
 @dataclass
@@ -67,6 +73,80 @@ class CombatState:
         alive_players = [p for p in self.players if p.is_alive]
         if alive_players:
             self.player_turn_index = (self.player_turn_index + 1) % len(alive_players)
+    
+    def to_dict(self) -> Dict[str, Any]:
+        """
+        Serialize combat state for saving.
+        
+        Returns:
+            Dictionary that can be JSON-serialized
+        """
+        return {
+            'players': [self._serialize_combatant(p) for p in self.players],
+            'enemies': [self._serialize_combatant(e) for e in self.enemies],
+            'current_turn': self.current_turn,
+            'round_number': self.round_number,
+            'combat_log': list(self.combat_log),
+            'is_active': self.is_active,
+            'player_turn_index': self.player_turn_index
+        }
+    
+    def _serialize_combatant(self, combatant: Any) -> Dict[str, Any]:
+        """Serialize a player or enemy for saving."""
+        data = {
+            'name': combatant.name,
+            'health': combatant.health,
+            'max_health': combatant.max_health,
+            'attack': combatant.attack,
+            'defense': combatant.defense,
+            'is_alive': combatant.is_alive
+        }
+        
+        # Add player-specific fields if present
+        if hasattr(combatant, 'status_effects'):
+            data['status_effects'] = list(combatant.status_effects)
+        if hasattr(combatant, 'temp_modifiers'):
+            data['temp_modifiers'] = dict(combatant._temp_modifiers) if hasattr(combatant, '_temp_modifiers') else {}
+        
+        # Add enemy-specific fields if present
+        if hasattr(combatant, 'behavior'):
+            data['behavior'] = combatant.behavior
+        if hasattr(combatant, 'color'):
+            data['color'] = combatant.color
+            
+        return data
+    
+    @classmethod
+    def from_dict(
+        cls, 
+        data: Dict[str, Any], 
+        player_factory: Callable[[Dict], Any],
+        enemy_factory: Callable[[Dict], Any]
+    ) -> 'CombatState':
+        """
+        Deserialize combat state from save data.
+        
+        Args:
+            data: Serialized combat state
+            player_factory: Function to create Player from dict
+            enemy_factory: Function to create Enemy from dict
+            
+        Returns:
+            Restored CombatState
+        """
+        state = cls(
+            current_turn=data.get('current_turn', 0),
+            round_number=data.get('round_number', 1),
+            combat_log=list(data.get('combat_log', [])),
+            is_active=data.get('is_active', False),
+            player_turn_index=data.get('player_turn_index', 0)
+        )
+        
+        # Restore players and enemies using factories
+        state.players = [player_factory(p) for p in data.get('players', [])]
+        state.enemies = [enemy_factory(e) for e in data.get('enemies', [])]
+        
+        return state
 
 
 class CombatSystem:
@@ -401,11 +481,11 @@ class CombatSystem:
     
     def execute_enemy_turn(self, enemy: Any, target: Optional[Any] = None) -> CombatResult:
         """
-        Execute an enemy's turn.
+        Execute an enemy's turn using behavior-based AI.
         
         Args:
             enemy: The enemy taking the turn
-            target: Optional target (defaults to a random alive player)
+            target: Optional target (defaults to AI-selected target)
             
         Returns:
             CombatResult with action outcome
@@ -418,29 +498,188 @@ class CombatSystem:
                 message="No active combat"
             )
         
-        # Select target if not provided
-        if not target:
-            alive_players = [p for p in self._state.players if p.is_alive]
-            if not alive_players:
-                return CombatResult(
-                    action=CombatAction.ATTACK,
-                    actor_name=enemy.name,
-                    success=False,
-                    message="No targets available"
-                )
-            target = random.choice(alive_players)
+        alive_players = [p for p in self._state.players if p.is_alive]
+        if not alive_players:
+            return CombatResult(
+                action=CombatAction.ATTACK,
+                actor_name=enemy.name,
+                success=False,
+                message="No targets available"
+            )
         
-        # Determine action based on enemy behavior
-        action_name = enemy.choose_action() if hasattr(enemy, 'choose_action') else 'attack'
+        # Get enemy behavior
+        behavior = getattr(enemy, 'behavior', EnemyBehavior.RANDOM.value)
+        if isinstance(behavior, str):
+            try:
+                behavior = EnemyBehavior(behavior)
+            except ValueError:
+                behavior = EnemyBehavior.RANDOM
         
-        if action_name == 'attack':
-            return self._enemy_attack(enemy, target)
-        elif action_name == 'defend':
+        # Calculate HP percentage
+        hp_percent = enemy.health / max(enemy.max_health, 1)
+        
+        # Determine action and target based on behavior
+        action, selected_target = self._ai_decide_action(
+            enemy, behavior, hp_percent, alive_players
+        )
+        
+        # Use provided target if specified, otherwise use AI selection
+        final_target = target or selected_target
+        
+        # Execute the chosen action
+        if action == 'attack':
+            return self._enemy_attack(enemy, final_target)
+        elif action == 'defend':
             return self._execute_defend(enemy)
-        elif action_name == 'heal':
+        elif action == 'heal':
             return self._execute_heal(enemy)
+        elif action == 'special':
+            return self._enemy_special_attack(enemy, final_target)
+        elif action == 'flee':
+            return self._execute_flee(enemy)
         else:
-            return self._enemy_attack(enemy, target)
+            return self._enemy_attack(enemy, final_target)
+    
+    def _ai_decide_action(
+        self,
+        enemy: Any,
+        behavior: EnemyBehavior,
+        hp_percent: float,
+        alive_players: List[Any]
+    ) -> tuple[str, Any]:
+        """
+        AI decision making based on enemy behavior.
+        
+        Args:
+            enemy: The enemy
+            behavior: Enemy behavior pattern
+            hp_percent: Enemy HP percentage (0-1)
+            alive_players: List of alive players
+            
+        Returns:
+            Tuple of (action_name, selected_target)
+        """
+        # Default to random target
+        target = random.choice(alive_players)
+        
+        if behavior == EnemyBehavior.AGGRESSIVE:
+            # Always attack, target highest attack player
+            target = max(alive_players, key=lambda p: getattr(p, 'attack', 0))
+            return 'attack', target
+        
+        elif behavior == EnemyBehavior.DEFENSIVE:
+            # Defend when HP < 40%, heal when HP < 30%
+            if hp_percent < 0.30:
+                return 'heal', enemy
+            if hp_percent < 0.40:
+                return 'defend', enemy
+            # Otherwise attack weakest
+            target = min(alive_players, key=lambda p: p.health)
+            return 'attack', target
+        
+        elif behavior == EnemyBehavior.TACTICAL:
+            # Target lowest HP player, use abilities strategically
+            target = min(alive_players, key=lambda p: p.health)
+            
+            # Use special if available and HP > 50%
+            if hp_percent > 0.50 and random.random() < 0.3:
+                return 'special', target
+            
+            # Defend if taking heavy damage recently
+            if hp_percent < 0.50 and random.random() < 0.2:
+                return 'defend', enemy
+            
+            return 'attack', target
+        
+        elif behavior == EnemyBehavior.BERSERKER:
+            # More aggressive at low HP
+            if hp_percent < 0.30:
+                # Enraged - always attack with bonus
+                target = random.choice(alive_players)
+                return 'special', target
+            return 'attack', target
+        
+        elif behavior == EnemyBehavior.COWARD:
+            # Try to flee when HP low
+            if hp_percent < 0.25:
+                if random.random() < 0.5:
+                    return 'flee', None
+            if hp_percent < 0.50:
+                return 'defend', enemy
+            return 'attack', target
+        
+        elif behavior == EnemyBehavior.BOSS:
+            # Phase-based behavior
+            phase = self._get_boss_phase(hp_percent)
+            
+            if phase == 3:  # < 25% HP - desperate attacks
+                target = random.choice(alive_players)
+                return 'special', target
+            elif phase == 2:  # < 50% HP - tactical
+                if random.random() < 0.3:
+                    return 'special', min(alive_players, key=lambda p: p.health)
+                if random.random() < 0.2:
+                    return 'heal', enemy
+                return 'attack', random.choice(alive_players)
+            else:  # Phase 1 - normal attacks
+                return 'attack', random.choice(alive_players)
+        
+        elif behavior == EnemyBehavior.SUPPORT:
+            # Would heal allies if we had multi-enemy support
+            # For now, self-heal and defend
+            if hp_percent < 0.50:
+                return 'heal', enemy
+            if random.random() < 0.3:
+                return 'defend', enemy
+            return 'attack', target
+        
+        # EnemyBehavior.RANDOM or fallback
+        actions = ['attack', 'attack', 'attack', 'defend', 'heal']
+        return random.choice(actions), target
+    
+    def _get_boss_phase(self, hp_percent: float) -> int:
+        """Get boss phase based on HP percentage."""
+        if hp_percent < 0.25:
+            return 3
+        if hp_percent < 0.50:
+            return 2
+        return 1
+    
+    def _enemy_special_attack(self, enemy: Any, target: Any) -> CombatResult:
+        """Execute an enemy special attack with bonus damage."""
+        if not target:
+            target = random.choice([p for p in self._state.players if p.is_alive])
+        
+        config = self._config.combat
+        
+        # Special attacks have higher base damage
+        base_damage = int(enemy.attack * 1.5) + random.randint(3, 10)
+        actual_damage = target.take_damage(base_damage)
+        
+        msg = f"{enemy.name} uses a SPECIAL ATTACK on {target.name} for {actual_damage} damage!"
+        self._log_message(msg)
+        
+        if self._events:
+            self._events.emit(EventType.ATTACK_PERFORMED, {
+                'attacker': enemy.name,
+                'target': target.name,
+                'damage': actual_damage,
+                'special': True
+            })
+        
+        if not target.is_alive:
+            self._log_message(f"{target.name} has fallen!")
+            if self._events:
+                self._events.emit(EventType.PLAYER_DIED, {'player': target.name})
+        
+        return CombatResult(
+            action=CombatAction.SPECIAL,
+            actor_name=enemy.name,
+            target_name=target.name,
+            damage=actual_damage,
+            success=True,
+            message=msg
+        )
     
     def _enemy_attack(self, enemy: Any, target: Any) -> CombatResult:
         """Execute an enemy attack."""
@@ -539,4 +778,58 @@ class CombatSystem:
             'f': CombatAction.FLEE
         }
         return mapping.get(action_str.lower(), CombatAction.ATTACK)
+    
+    def save_state(self) -> Optional[Dict[str, Any]]:
+        """
+        Get serialized combat state for saving mid-combat.
+        
+        Returns:
+            Dictionary with combat state, or None if no active combat
+        """
+        if not self._state:
+            return None
+        
+        return {
+            'combat_state': self._state.to_dict(),
+            'temp_defense_buffs': dict(self._temp_defense_buffs)
+        }
+    
+    def restore_state(
+        self, 
+        data: Dict[str, Any],
+        player_factory: Callable[[Dict], Any],
+        enemy_factory: Callable[[Dict], Any]
+    ) -> bool:
+        """
+        Restore combat from serialized state.
+        
+        Args:
+            data: Serialized combat data from save_state()
+            player_factory: Function to create Player from dict
+            enemy_factory: Function to create Enemy from dict
+            
+        Returns:
+            True if restoration was successful
+        """
+        if not data:
+            return False
+        
+        try:
+            combat_state_data = data.get('combat_state', {})
+            self._state = CombatState.from_dict(
+                combat_state_data, 
+                player_factory, 
+                enemy_factory
+            )
+            self._temp_defense_buffs = dict(data.get('temp_defense_buffs', {}))
+            
+            # Re-apply temp defense buffs to players
+            for player in self._state.players:
+                if player.name in self._temp_defense_buffs:
+                    buff = self._temp_defense_buffs[player.name]
+                    player.add_temp_modifier('defense', buff)
+            
+            return True
+        except Exception:
+            return False
 

@@ -62,10 +62,21 @@ class Effect(BaseModel):
 class Combat(BaseModel):
     """Combat encounter definition."""
     name: str = Field(..., min_length=1, max_length=256, description="Enemy name")
-    health: int = Field(..., ge=1, le=1000, description="Enemy HP")
-    attack: int = Field(..., ge=1, le=100, description="Enemy attack power")
-    defense: int = Field(..., ge=0, le=100, description="Enemy defense")
+    health: int = Field(..., ge=1, le=10000, description="Enemy HP")
+    attack: int = Field(..., ge=1, le=500, description="Enemy attack power")
+    defense: int = Field(..., ge=0, le=200, description="Enemy defense")
     color: str = Field("red", description="Display color for enemy")
+    
+    # Enhanced combat features
+    behavior: str = Field("aggressive", description="AI behavior: aggressive/defensive/tactical/berserker/boss")
+    enemy_type: str = Field("normal", description="Enemy type: normal/elite/boss/minion")
+    experience_reward: int = Field(10, ge=0, description="XP reward for defeating")
+    gold_reward: int = Field(0, ge=0, description="Gold reward")
+    loot_table: List[str] = Field(default_factory=list, description="Possible item drops")
+    
+    # Combat settings
+    flee_allowed: bool = Field(True, description="Can player flee")
+    tier: str = Field("easy", description="Difficulty tier: tutorial/easy/medium/hard/boss")
     
     @field_validator('color')
     @classmethod
@@ -79,6 +90,18 @@ class Combat(BaseModel):
             # Allow it but warn
             pass
         return v
+    
+    @field_validator('behavior')
+    @classmethod
+    def validate_behavior(cls, v):
+        """Validate behavior is a known type."""
+        valid_behaviors = [
+            "aggressive", "defensive", "tactical", "berserker", 
+            "coward", "boss", "support", "balanced", "random"
+        ]
+        if v.lower() not in valid_behaviors:
+            return "aggressive"
+        return v.lower()
 
 
 class VotingOption(BaseModel):
@@ -207,6 +230,28 @@ class Scene(BaseModel):
     description: Description = Field(..., description="Scene description")
     choices: List[Choice] = Field(..., min_length=1, description="Available choices - NO DEAD ENDS")
     
+    # Enhanced scene features
+    chapter: Optional[str] = Field(None, description="Chapter this scene belongs to")
+    area_type: Optional[str] = Field(None, description="Area type for encounters")
+    available_items: List[str] = Field(default_factory=list, description="Items available in scene")
+    npcs: List[str] = Field(default_factory=list, description="NPCs present in scene")
+    
+    # Narrative structure
+    is_branch_point: bool = Field(False, description="Is this a major branching point")
+    branch_data: Optional[Dict[str, Any]] = Field(None, description="Branch point data")
+    path_ids: List[str] = Field(default_factory=list, description="Paths this scene belongs to")
+    
+    # Transitions
+    transition_type: str = Field("none", description="Transition effect: none/fade/slide/chapter")
+    transition_data: Optional[Dict[str, Any]] = Field(None, description="Transition parameters")
+    
+    # Quest triggers
+    triggers_quest: Optional[str] = Field(None, description="Quest ID to trigger")
+    completes_objective: Optional[str] = Field(None, description="Objective ID to complete")
+    
+    # Random encounters
+    encounter_chance: float = Field(0.0, ge=0, le=1, description="Random encounter probability")
+    
     def get_all_scene_refs(self) -> List[str]:
         """Get all scene references from this scene's choices."""
         refs = []
@@ -221,6 +266,121 @@ class Scene(BaseModel):
     def has_voting(self) -> bool:
         """Check if any choice triggers voting."""
         return any(c.voting_system is not None or c.requires_vote is not None for c in self.choices)
+    
+    def has_items(self) -> bool:
+        """Check if scene has available items."""
+        return len(self.available_items) > 0
+
+
+class ItemEffect(BaseModel):
+    """Effect for item usage."""
+    heal: Optional[int] = Field(None, ge=0, description="HP to restore")
+    damage: Optional[int] = Field(None, ge=0, description="Damage to deal")
+    buff_attack: Optional[int] = Field(None, description="Attack modifier")
+    buff_defense: Optional[int] = Field(None, description="Defense modifier")
+    buff_duration: Optional[int] = Field(None, ge=0, description="Duration in turns")
+    remove_status: Optional[str] = Field(None, description="Status to remove")
+    apply_status: Optional[str] = Field(None, description="Status to apply")
+
+
+class Item(BaseModel):
+    """Item definition for the game."""
+    id: str = Field(..., min_length=1, description="Unique item ID")
+    name: str = Field(..., min_length=1, description="Display name")
+    description: str = Field("", description="Item description")
+    item_type: str = Field("misc", description="Type: weapon/armor/accessory/consumable/key/misc")
+    rarity: str = Field("common", description="Rarity: common/uncommon/rare/epic/legendary")
+    equip_slot: str = Field("none", description="Equipment slot: weapon/armor/accessory/none")
+    attack_bonus: int = Field(0, description="Attack stat bonus when equipped")
+    defense_bonus: int = Field(0, description="Defense stat bonus when equipped")
+    health_bonus: int = Field(0, description="Health stat bonus when equipped")
+    effect: Optional[ItemEffect] = Field(None, description="Effect when used")
+    value: int = Field(0, ge=0, description="Gold value")
+    stackable: bool = Field(False, description="Can stack in inventory")
+    consumable: bool = Field(False, description="Consumed on use")
+    max_stack: int = Field(99, ge=1, description="Max stack size")
+
+
+class SkillDef(BaseModel):
+    """Skill definition for characters."""
+    id: str = Field(..., min_length=1, description="Unique skill ID")
+    name: str = Field(..., min_length=1, description="Display name")
+    description: str = Field("", description="Skill description")
+    skill_type: str = Field("active", description="Type: active/passive/ultimate")
+    category: str = Field("combat", description="Category: combat/defense/support/utility")
+    cooldown: int = Field(0, ge=0, description="Cooldown in turns")
+    damage_multiplier: float = Field(1.0, description="Damage multiplier for attacks")
+    heal_amount: int = Field(0, ge=0, description="Healing amount")
+    buff_attack: int = Field(0, description="Attack buff")
+    buff_defense: int = Field(0, description="Defense buff")
+    required_level: int = Field(1, ge=1, description="Level required to unlock")
+
+
+class QuestObjective(BaseModel):
+    """Quest objective definition."""
+    id: str = Field(..., min_length=1, description="Objective ID")
+    description: str = Field(..., description="Objective description")
+    trigger_type: str = Field("scene", description="Trigger: scene/choice/combat/item")
+    trigger_id: str = Field(..., description="ID of scene/choice/item that completes this")
+    optional: bool = Field(False, description="Is this optional")
+
+
+class QuestDef(BaseModel):
+    """Quest definition."""
+    id: str = Field(..., min_length=1, description="Quest ID")
+    name: str = Field(..., description="Quest name")
+    description: str = Field("", description="Quest description")
+    objectives: List[QuestObjective] = Field(default_factory=list, description="Quest objectives")
+    reward_xp: int = Field(0, ge=0, description="XP reward")
+    reward_gold: int = Field(0, ge=0, description="Gold reward")
+    reward_items: List[str] = Field(default_factory=list, description="Item IDs as rewards")
+
+
+class AchievementDef(BaseModel):
+    """Achievement definition."""
+    id: str = Field(..., min_length=1, description="Achievement ID")
+    name: str = Field(..., description="Achievement name")
+    description: str = Field("", description="Achievement description")
+    category: str = Field("story", description="Category: story/combat/exploration/collection/secret")
+    icon: str = Field("🏆", description="Display icon")
+    condition_stat: Optional[str] = Field(None, description="Stat to track")
+    condition_value: int = Field(1, ge=1, description="Target value")
+    reward_xp: int = Field(0, ge=0, description="XP reward")
+    is_secret: bool = Field(False, description="Is hidden until unlocked")
+
+
+class EncounterDef(BaseModel):
+    """Random encounter definition."""
+    id: str = Field(..., min_length=1, description="Encounter ID")
+    name: str = Field(..., description="Encounter name")
+    encounter_type: str = Field("combat", description="Type: combat/treasure/event/trap/rest")
+    description: str = Field("", description="Encounter description")
+    area_types: List[str] = Field(default_factory=list, description="Valid area types")
+    enemy_templates: List[str] = Field(default_factory=list, description="Possible enemies")
+    min_chapter: int = Field(0, ge=0, description="Minimum chapter")
+    max_chapter: int = Field(999, ge=0, description="Maximum chapter")
+    weight: float = Field(1.0, gt=0, description="Spawn weight")
+
+
+class NarrativePathDef(BaseModel):
+    """Narrative path definition."""
+    path_id: str = Field(..., min_length=1, description="Path ID")
+    name: str = Field(..., description="Path name")
+    description: str = Field("", description="Path description")
+    path_type: str = Field("main", description="Type: main/alternate/secret")
+    themes: List[str] = Field(default_factory=list, description="Path themes")
+    entry_scene: str = Field("start", description="Entry point scene")
+
+
+class EndingDef(BaseModel):
+    """Story ending definition."""
+    ending_id: str = Field(..., min_length=1, description="Ending ID")
+    name: str = Field(..., description="Ending name")
+    description: str = Field("", description="Ending description")
+    ending_type: str = Field("neutral", description="Type: good/bad/neutral/secret")
+    required_flags: List[str] = Field(default_factory=list, description="Flags needed")
+    epilogue: str = Field("", description="Epilogue text")
+    final_scene: str = Field("end", description="Final scene ID")
 
 
 class StoryConfig(BaseModel):
@@ -239,6 +399,24 @@ class StoryConfig(BaseModel):
         },
         description="Color name to color value mapping"
     )
+    
+    # New features
+    items: List[Item] = Field(default_factory=list, description="Available items")
+    skills: List[SkillDef] = Field(default_factory=list, description="Available skills")
+    quests: List[QuestDef] = Field(default_factory=list, description="Story quests")
+    achievements: List[AchievementDef] = Field(default_factory=list, description="Achievements")
+    encounters: List[EncounterDef] = Field(default_factory=list, description="Random encounters")
+    
+    # Narrative structure
+    narrative_paths: List[NarrativePathDef] = Field(default_factory=list, description="Story paths")
+    endings: List[EndingDef] = Field(default_factory=list, description="Story endings")
+    
+    # Metadata
+    title: str = Field("Untitled Story", description="Story title")
+    author: str = Field("", description="Story author")
+    version: str = Field("1.0.0", description="Story version")
+    setting: str = Field("fantasy", description="Genre/setting")
+    total_chapters: int = Field(1, ge=1, description="Total chapters")
 
 
 class Story(BaseModel):

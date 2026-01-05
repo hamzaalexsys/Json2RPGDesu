@@ -1,0 +1,1007 @@
+{
+    "config": {
+        "colors": {
+            "dialogue": "cyan",
+            "combat": "red",
+            "choices": "green",
+            "effects": "yellow",
+            "system": "white",
+            "error": "red",
+            "success": "green",
+            "spooky": "magenta",
+            "treasure": "yellow"
+        }
+    },
+    "sahara_desert_crash_site": {
+        "title": "The Crash Site",
+        "description": {
+            "text": "Your plane lies crippled in the vast, empty expanse of the Sahara. The silence is absolute, broken only by the whisper of hot wind over sand. The horizon shimmers with heat, offering no sign of life or rescue. Your damaged engine is your only companion in this immense isolation.",
+            "color": "spooky"
+        },
+        "choices": [
+            {
+                "text": "Examine the damaged plane",
+                "next_scene": "sahara_desert_examine_plane"
+            },
+            {
+                "text": "Scan the endless horizon",
+                "next_scene": "sahara_desert_scan_horizon"
+            },
+            {
+                "text": "Talk to yourself (The Narrator)",
+                "next_scene": "dialogue_narrator_aviator_greeting"
+            }
+        ]
+    },
+    "sahara_desert_examine_plane": {
+        "title": "The Crippled Aircraft",
+        "description": {
+            "text": "Your aircraft rests at an awkward angle, one wing buried in sand. The engine casing shows clear damage from the forced landing. Tools are scattered nearby, and fuel smells mingle with the dry desert air. This machine is your only chance of escape from this vast emptiness.",
+            "color": "spooky"
+        },
+        "choices": [
+            {
+                "text": "Attempt emergency repairs",
+                "next_scene": "sahara_desert_repair_attempt"
+            },
+            {
+                "text": "Check remaining supplies",
+                "next_scene": "desert_isole_reality_check"
+            },
+            {
+                "text": "Return to surveying the desert",
+                "next_scene": "sahara_desert_crash_site"
+            }
+        ]
+    },
+    "sahara_desert_scan_horizon": {
+        "title": "The Endless Expanse",
+        "description": {
+            "text": "In every direction, nothing but waves of sand stretching to the horizon. The sun beats down mercilessly, and the heat creates mirages that dance at the edges of your vision. The isolation feels physical, pressing in from all sides. No landmarks, no water, no shelter.",
+            "color": "spooky"
+        },
+        "choices": [
+            {
+                "text": "Listen for any sounds",
+                "next_scene": "sahara_desert_listen"
+            },
+            {
+                "text": "Check for dehydration symptoms",
+                "next_scene": "desert_isole_reality_check"
+            },
+            {
+                "text": "Return to the plane",
+                "next_scene": "sahara_desert_crash_site"
+            }
+        ]
+    },
+    "sahara_desert_repair_attempt": {
+        "title": "Mechanical Desperation",
+        "description": {
+            "text": "Your hands work mechanically on the damaged engine, but the desert heat makes the metal almost too hot to touch. Every bolt resists, every connection seems compromised. The isolation makes the work feel pointless, yet you continue—this machine is your only connection to the world beyond the sand.",
+            "color": "spooky"
+        },
+        "choices": [
+            {
+                "text": "Continue repairs despite the odds",
+                "next_scene": "sahara_desert_repair_attempt"
+            },
+            {
+                "text": "Rest in the plane's shadow",
+                "next_scene": "desert_isole_reality_check"
+            },
+            {
+                "text": "Return to the crash site",
+                "next_scene": "sahara_desert_crash_site"
+            }
+        ]
+    },
+    "sahara_desert_listen": {
+        "title": "Desert Silence",
+        "description": {
+            "text": "You strain your ears against the wind. At first, only the whisper of sand against sand. Then... something else? A faint, impossible sound that might be imagination born of isolation. Or perhaps the beginning of something extraordinary in this most ordinary of deserts.",
+            "color": "spooky"
+        },
+        "choices": [
+            {
+                "text": "Focus on the strange sound",
+                "next_scene": "sahara_desert_mysterious_voice"
+            },
+            {
+                "text": "Dismiss it as a mirage of sound",
+                "next_scene": "sahara_desert_scan_horizon"
+            },
+            {
+                "text": "Quickly return to the plane",
+                "next_scene": "sahara_desert_crash_site"
+            }
+        ]
+    },
+    "sahara_desert_mysterious_voice": {
+        "title": "A Voice in the Wilderness",
+        "description": {
+            "text": "The sound clarifies—a small, precise voice cutting through the desert silence. \"Please... draw me a sheep.\" The words are impossible, yet undeniable. In this vast emptiness, a request both absurd and urgent. The isolation has been broken by something you cannot see.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Respond to the mysterious voice",
+                "next_scene": "dialogue_narrator_aviator_loneliness"
+            },
+            {
+                "text": "Question your own sanity",
+                "next_scene": "desert_isole_reality_check"
+            },
+            {
+                "text": "Ignore it and return to repairs",
+                "next_scene": "sahara_desert_repair_attempt"
+            },
+            {
+                "text": "Ask about the dawn encounter",
+                "next_scene": "dialogue_narrator_aviator_dawn",
+                "effect": null
+            }
+        ]
+    },
+    "dialogue_narrator_aviator_greeting": {
+        "title": "Talking to the Aviator",
+        "description": {
+            "text": "Narrator: 'I've been alone here for days, trying to repair my engine. It's strange to meet someone in the middle of the Sahara. When I was six years old, I saw a magnificent picture in a book about the jungle... but adults never understood my drawings.'\n\nThe aviator looks at you with tired but observant eyes.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Ask about his drawings",
+                "next_scene": "dialogue_narrator_aviator_drawings"
+            },
+            {
+                "text": "What happened to your plane?",
+                "next_scene": "dialogue_narrator_aviator_crash"
+            },
+            {
+                "text": "Who is Léon Werth?",
+                "next_scene": "dialogue_narrator_aviator_leon"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "desert_isole_crash_site"
+            },
+            {
+                "text": "What did you learn from your travels as an aviator?",
+                "next_scene": "dialogue_narrator_aviator_geography",
+                "effect": null
+            },
+            {
+                "text": "Ask about living alone",
+                "next_scene": "dialogue_narrator_aviator_lonely",
+                "effect": null
+            }
+        ]
+    },
+    "dialogue_narrator_aviator_crash": {
+        "title": "The Crash in the Desert",
+        "description": {
+            "text": "Narrator: 'My engine failed somewhere over the Sahara. I managed to land, but something vital broke. The first night I fell asleep on the sand a thousand miles from any inhabited country. I was more isolated than a shipwrecked sailor on a raft in the middle of the ocean. So you can imagine my amazement when, at sunrise, a funny little voice woke me up.'\n\nHis eyes light up with the memory of that strange encounter.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "A voice? What did it say?",
+                "next_scene": "dialogue_narrator_aviator_voice"
+            },
+            {
+                "text": "What do you need to repair the plane?",
+                "next_scene": "dialogue_narrator_aviator_repair"
+            },
+            {
+                "text": "Return to loneliness topic",
+                "next_scene": "dialogue_narrator_aviator_loneliness"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "desert_isole_crash_site"
+            }
+        ]
+    },
+    "dialogue_narrator_aviator_drawings": {
+        "title": "The Aviator's Drawings",
+        "description": {
+            "text": "Narrator: 'Ah, my drawings... I showed my masterpiece to grown-ups and asked if it frightened them. They replied: \"Why should a hat be frightening?\" But it wasn't a hat! It was a boa constrictor digesting an elephant. So I drew the inside of the boa constrictor so they could understand. They always need explanations.'\n\nHe sighs, looking at the desert sand as if seeing his childhood sketches.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Why did you stop drawing?",
+                "next_scene": "dialogue_narrator_aviator_stopped_drawing"
+            },
+            {
+                "text": "Show me your drawing number 1",
+                "next_scene": "dialogue_narrator_aviator_drawing1"
+            },
+            {
+                "text": "What about drawing number 2?",
+                "next_scene": "dialogue_narrator_aviator_drawing2"
+            },
+            {
+                "text": "Return to other topics",
+                "next_scene": "dialogue_narrator_aviator_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "desert_isole_crash_site"
+            }
+        ]
+    },
+    "dialogue_narrator_aviator_drawing1": {
+        "title": "Drawing Number One",
+        "description": {
+            "text": "Narrator: 'My Drawing Number One showed what looked like a hat to grown-ups. But it was really a boa constrictor digesting an elephant. I've always kept it with me. When I meet someone who seems a bit clear-sighted, I try the experiment of showing them this drawing. I want to find out if they're truly understanding.'\n\nHe looks at you expectantly, as if judging your response.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "It's clearly a boa with an elephant inside",
+                "next_scene": "dialogue_narrator_aviator_understanding_player",
+                "effect": "relationship_improve"
+            },
+            {
+                "text": "It looks like a hat to me",
+                "next_scene": "dialogue_narrator_aviator_disappointed",
+                "effect": "relationship_worsen"
+            },
+            {
+                "text": "Return to drawings",
+                "next_scene": "dialogue_narrator_aviator_drawings"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "desert_isole_crash_site"
+            },
+            {
+                "text": "Ask about the test with Drawing Number One",
+                "next_scene": "dialogue_narrator_aviator_test",
+                "effect": null
+            }
+        ]
+    },
+    "dialogue_narrator_aviator_drawing2": {
+        "title": "Drawing Number Two",
+        "description": {
+            "text": "Narrator: 'After they didn't understand Drawing Number One, I drew the inside of the boa constrictor so the grown-ups could understand. They always need explanations. My Drawing Number Two showed the elephant inside the snake clearly. But they still told me to put away my drawings and study useful things instead.'",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "That's much clearer",
+                "next_scene": "dialogue_narrator_aviator_drawings",
+                "effect": "relationship_improve"
+            },
+            {
+                "text": "Why not just say it's an elephant?",
+                "next_scene": "dialogue_narrator_aviator_loneliness",
+                "effect": "relationship_worsen"
+            },
+            {
+                "text": "Return to drawings",
+                "next_scene": "dialogue_narrator_aviator_drawings"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "desert_isole_crash_site"
+            }
+        ]
+    },
+    "dialogue_narrator_aviator_geography": {
+        "title": "From Artist to Aviator",
+        "description": {
+            "text": "Narrator: 'I chose another profession and learned to pilot airplanes. I've flown all over the world. And geography, it's true, has served me well. At a glance, I can tell China from Arizona. That's very useful if you get lost at night.'",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "What about your encounters with 'serious people'?",
+                "next_scene": "dialogue_narrator_aviator_loneliness"
+            },
+            {
+                "text": "Ask about the desert dawn experience",
+                "next_scene": "dialogue_narrator_aviator_dawn"
+            },
+            {
+                "text": "Return to main topics",
+                "next_scene": "dialogue_narrator_aviator_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "desert_isole_crash_site"
+            }
+        ]
+    },
+    "dialogue_narrator_aviator_test": {
+        "title": "The Drawing Test",
+        "description": {
+            "text": "Narrator: 'When I meet someone who seems somewhat clear-sighted, I try the experiment of showing them my Drawing Number One, which I've always kept. I want to know if they're truly understanding. But they always answer: \"It's a hat.\" Then I talk to them about bridge, golf, politics, and neckties. And the grown-up is quite pleased to know such a reasonable man...'",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "That sounds lonely",
+                "next_scene": "dialogue_narrator_aviator_lonely"
+            },
+            {
+                "text": "Ask about Léon Werth again",
+                "next_scene": "dialogue_narrator_aviator_leon"
+            },
+            {
+                "text": "Return to drawing discussion",
+                "next_scene": "dialogue_narrator_aviator_drawings"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "desert_isole_crash_site"
+            }
+        ]
+    },
+    "dialogue_narrator_aviator_dawn": {
+        "title": "The Dawn Surprise",
+        "description": {
+            "text": "Narrator: 'Imagine my surprise at dawn when a funny little voice woke me. It said: \"Please... draw me a sheep!\" I jumped to my feet as if struck by lightning. I rubbed my eyes. I looked carefully. And I saw an extraordinary little fellow...'",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Who was this little fellow?",
+                "next_scene": "dialogue_narrator_aviator_loneliness"
+            },
+            {
+                "text": "What happened next?",
+                "next_scene": "dialogue_narrator_aviator_loneliness"
+            },
+            {
+                "text": "Return to crash story",
+                "next_scene": "dialogue_narrator_aviator_crash"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "desert_isole_crash_site"
+            }
+        ]
+    },
+    "dialogue_narrator_aviator_leon": {
+        "title": "Léon Werth",
+        "description": {
+            "text": "Narrator: 'Léon Werth is my best friend in all the world. He lives in France where he is hungry and cold. He needs to be consoled. If all my excuses aren't enough, I would like to dedicate my story to the child this grown-up once was. All grown-ups were children first, though few remember it.'\n\nHis voice softens with genuine affection.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Why dedicate your story to him?",
+                "next_scene": "dialogue_narrator_aviator_loneliness"
+            },
+            {
+                "text": "Does he understand your drawings?",
+                "next_scene": "dialogue_narrator_aviator_leon"
+            },
+            {
+                "text": "Return to main conversation",
+                "next_scene": "dialogue_narrator_aviator_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "desert_isole_crash_site"
+            }
+        ]
+    },
+    "dialogue_narrator_aviator_grownups": {
+        "title": "Encounters with Grown-ups",
+        "description": {
+            "text": "Narrator: 'Whenever I met a grown-up who seemed to me at all enlightened, I would show him my Drawing Number One, which I have always kept. I wanted to see if he really understood anything. But he would always answer: \"That is a hat.\" Then I would never talk to that person about boa constrictors, or primeval forests, or stars. I would bring myself down to his level. I would talk about bridge, golf, politics, and neckties. And the grown-up would be greatly pleased to have met such a reasonable man.'\n\nHe shakes his head with a tired smile.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "That sounds lonely",
+                "next_scene": "dialogue_narrator_aviator_loneliness"
+            },
+            {
+                "text": "What about Léon Werth?",
+                "next_scene": "dialogue_narrator_aviator_leon"
+            },
+            {
+                "text": "Return to pilot topic",
+                "next_scene": "dialogue_narrator_aviator_pilot"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "desert_isole_crash_site"
+            },
+            {
+                "text": "Ask about the book 'Histoires vécues' and the forest",
+                "next_scene": "foret_vierge_entrance",
+                "effect": null
+            }
+        ]
+    },
+    "dialogue_narrator_aviator_lonely": {
+        "title": "Living Alone",
+        "description": {
+            "text": "Narrator: 'I've lived alone, with no one I could really talk to, until that breakdown in the Sahara Desert six years ago. One needs true conversation, not just discussions of facts and figures. That's why the encounter here was so extraordinary...'",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Tell me about the desert encounter",
+                "next_scene": "dialogue_narrator_aviator_dawn"
+            },
+            {
+                "text": "Ask about the repair work",
+                "next_scene": "sahara_desert_crash_site"
+            },
+            {
+                "text": "Return to main topics",
+                "next_scene": "dialogue_narrator_aviator_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "desert_isole_crash_site"
+            }
+        ]
+    },
+    "foret_vierge_entrance": {
+        "title": "The Virgin Forest",
+        "description": {
+            "text": "You stand at the edge of a wild, untamed forest - the very forest from the narrator's childhood book 'Histoires vécues'. The air is thick with adventure and danger, just as the young narrator imagined when he first saw the magnificent drawing of a serpent boa swallowing a wild beast. Vines hang from ancient trees, and strange calls echo from deep within the jungle. This is where the narrator's imagination first took flight.",
+            "color": "spooky"
+        },
+        "choices": [
+            {
+                "text": "Fight the Serpent Boa!",
+                "combat": {
+                    "name": "Serpent Boa",
+                    "health": 50,
+                    "attack": 10,
+                    "defense": 5,
+                    "color": "red"
+                },
+                "success": "victory_serpent_boa",
+                "failure": "defeat_serpent_boa"
+            },
+            {
+                "text": "Venture deeper into the jungle",
+                "next_scene": "foret_vierge_boa_encounter"
+            },
+            {
+                "text": "Return to childhood memories",
+                "next_scene": "end"
+            }
+        ]
+    },
+    "foret_vierge_boa_encounter": {
+        "title": "The Serpent Boa's Domain",
+        "description": {
+            "text": "Deep in the heart of the forest, you come upon the very scene from the narrator's childhood book. A massive serpent boa lies coiled around ancient roots, its scales shimmering in the dappled jungle light. This is the creature that inspired the narrator's first drawings - the drawing number 1 that adults mistakenly saw as a hat. The air feels heavy with primal energy.",
+            "color": "combat"
+        },
+        "choices": [
+            {
+                "text": "Fight the Serpent Boa!",
+                "next_scene": "foret_vierge_boa_combat"
+            },
+            {
+                "text": "Skirt carefully around the massive snake",
+                "next_scene": "foret_vierge_clearing"
+            },
+            {
+                "text": "Retreat back to the forest edge",
+                "next_scene": "foret_vierge_entrance"
+            }
+        ]
+    },
+    "foret_vierge_boa_combat": {
+        "title": "Battle with the Serpent Boa",
+        "description": {
+            "text": "The serpent boa rears up, its massive jaws opening wide enough to swallow a wild beast whole - just as described in the book. You remember the narrator's words: 'Les serpents boas avalent leur proie tout entière, sans la mâcher.' This is the creature that sparked a child's imagination and began a lifelong journey.",
+            "color": "combat"
+        },
+        "choices": [
+            {
+                "text": "Try to outsmart the boa like the narrator did with his drawings",
+                "next_scene": "foret_vierge_boa_victory"
+            },
+            {
+                "text": "Flee from the jungle predator",
+                "next_scene": "foret_vierge_entrance"
+            }
+        ]
+    },
+    "foret_vierge_boa_victory": {
+        "title": "Understanding the Boa",
+        "description": {
+            "text": "As you face the serpent boa, you suddenly understand what the narrator's childhood drawing truly represented. Not just a hat, but a boa digesting an elephant - the interior view that adults couldn't comprehend. The boa seems less threatening now, more like a symbol of misunderstood creativity.",
+            "color": "success"
+        },
+        "choices": [
+            {
+                "text": "Continue exploring the forest",
+                "next_scene": "foret_vierge_clearing"
+            },
+            {
+                "text": "Return to reflect on childhood imagination",
+                "next_scene": "end"
+            }
+        ]
+    },
+    "foret_vierge_clearing": {
+        "title": "Jungle Clearing",
+        "description": {
+            "text": "You emerge into a small clearing where shafts of sunlight pierce the dense canopy. Here, you can almost see the young narrator sitting with his colored pencils, trying to capture the wild adventure of the jungle. The air smells of damp earth and exotic flowers - the scent of childhood imagination.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Examine the jungle plants and wildlife",
+                "next_scene": "foret_vierge_entrance"
+            },
+            {
+                "text": "Think about the narrator's artistic journey",
+                "next_scene": "end"
+            }
+        ]
+    },
+    "victory_serpent_boa": {
+        "id": "victory_serpent_boa",
+        "description": {
+            "text": "You've defeated the Serpent Boa! The massive snake, having just swallowed something enormous, was slow and sluggish during digestion. As it collapses, you notice the strange shape in its belly - it really did swallow something elephant-sized!",
+            "color": "success"
+        },
+        "choices": [
+            {
+                "text": "Continue exploring the virgin forest",
+                "next_scene": "foret_vierge_entrance",
+                "effect": {
+                    "heal": 20
+                }
+            },
+            {
+                "text": "Your quest is complete",
+                "next_scene": "end"
+            }
+        ],
+        "metadata": {
+            "scene_type": "victory",
+            "enemy_id": "serpent_boa",
+            "target_scene": "foret_vierge_entrance"
+        }
+    },
+    "defeat_serpent_boa": {
+        "id": "defeat_serpent_boa",
+        "description": {
+            "text": "The Serpent Boa overwhelms you! Just as it begins to swallow you whole, you manage to escape its grasp, but you're badly injured. The snake retreats to digest its previous meal, leaving you with another chance.",
+            "color": "combat"
+        },
+        "choices": [
+            {
+                "text": "Try fighting the snake again",
+                "next_scene": "foret_vierge_entrance"
+            },
+            {
+                "text": "Rest and recover before trying again",
+                "next_scene": "foret_vierge_entrance",
+                "effect": {
+                    "heal": 25
+                }
+            }
+        ],
+        "metadata": {
+            "scene_type": "defeat",
+            "enemy_id": "serpent_boa",
+            "target_scene": "foret_vierge_entrance"
+        }
+    },
+    "desert_isole_crash_site": {
+        "title": "Crash Site in the Sahara",
+        "description": {
+            "text": "You find yourself in the vast, uninhabited Sahara Desert, a thousand miles from any inhabited land. The wreckage of your plane lies scattered around you, its engine silent. The sun beats down mercilessly on endless dunes of sand stretching to the horizon. You have barely enough water for eight days, and survival depends on repairing your engine. You feel more isolated than a shipwrecked sailor on a raft in the middle of the ocean.",
+            "color": "spooky"
+        },
+        "choices": [
+            {
+                "text": "Examine the damaged aircraft",
+                "next_scene": "desert_isole_examine_plane"
+            },
+            {
+                "text": "Look around the desolate landscape",
+                "next_scene": "desert_isole_survey_dunes"
+            },
+            {
+                "text": "Rest on the sand (first night only)",
+                "next_scene": "desert_isole_first_night"
+            },
+            {
+                "text": "Talk to the mysterious voice that just spoke",
+                "next_scene": "dialogue_narrator_aviator_greeting"
+            }
+        ]
+    },
+    "desert_isole_examine_plane": {
+        "title": "The Damaged Aircraft",
+        "description": {
+            "text": "Your aircraft lies crippled in the sand, something broken in its engine. The metal fuselage reflects the harsh desert sun. This machine that carried you across skies now sits helpless in this sea of sand. You know you must attempt a difficult repair alone—it's a matter of life and death.",
+            "color": "system"
+        },
+        "choices": [
+            {
+                "text": "Attempt to diagnose the engine problem",
+                "next_scene": "desert_isole_engine_repair"
+            },
+            {
+                "text": "Check your remaining supplies",
+                "next_scene": "desert_isole_check_supplies"
+            },
+            {
+                "text": "Return to the main crash site",
+                "next_scene": "desert_isole_crash_site"
+            }
+        ]
+    },
+    "desert_isole_survey_dunes": {
+        "title": "Endless Desert",
+        "description": {
+            "text": "You scan the horizon in every direction. Nothing but waves of sand under an immense sky. No signs of life, no tracks, no shelter. The absolute isolation is overwhelming. A thousand miles from any human contact. The silence is broken only by the wind whispering across the dunes.",
+            "color": "spooky"
+        },
+        "choices": [
+            {
+                "text": "Return to the aircraft",
+                "next_scene": "desert_isole_crash_site"
+            },
+            {
+                "text": "Try to get your bearings",
+                "next_scene": "desert_isole_reality_check"
+            }
+        ]
+    },
+    "desert_isole_first_night": {
+        "title": "First Night in the Desert",
+        "description": {
+            "text": "Exhausted, you lay down on the sand as night falls. The temperature drops dramatically. Stars appear in the black sky—countless, unfamiliar constellations. You fall into a troubled sleep, alone in this immense emptiness, wondering if you'll survive to see morning.",
+            "color": "spooky"
+        },
+        "choices": [
+            {
+                "text": "Sleep until dawn (trigger morning event)",
+                "next_scene": "desert_isole_morning_awakening"
+            }
+        ]
+    },
+    "desert_isole_morning_awakening": {
+        "title": "Dawn in the Desert",
+        "description": {
+            "text": "The first light of dawn paints the dunes gold and rose. You wake stiff and thirsty. Just as you're contemplating another day of desperate isolation, a strange little voice breaks the silence: 'S'il vous plaît... dessine-moi un mouton!' You jump to your feet, rubbing your eyes. Before you stands a most extraordinary little person, looking at you gravely.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Respond to the mysterious child",
+                "next_scene": "dialogue_narrator_aviator_greeting"
+            },
+            {
+                "text": "Pinch yourself—am I dreaming?",
+                "next_scene": "desert_isole_reality_check"
+            }
+        ]
+    },
+    "desert_isole_engine_repair": {
+        "title": "Engine Repair Attempt",
+        "description": {
+            "text": "You open the engine compartment, tools in hand. The damage is serious—a critical component has failed. Without a mechanic or spare parts, the task seems nearly impossible. Yet you must try. Your life depends on getting this aircraft airborne again.",
+            "color": "system"
+        },
+        "choices": [
+            {
+                "text": "Work on the repair (time passes)",
+                "next_scene": "desert_isole_reality_check"
+            },
+            {
+                "text": "Return to crash site",
+                "next_scene": "desert_isole_crash_site"
+            }
+        ]
+    },
+    "desert_isole_check_supplies": {
+        "title": "Limited Supplies",
+        "description": {
+            "text": "You inventory your remaining resources: water for eight days if rationed carefully, some emergency rations, basic tools, paper, and a pen. The scarcity is alarming. Each day without rescue brings you closer to the edge of survival.",
+            "color": "system"
+        },
+        "choices": [
+            {
+                "text": "Ration the water carefully",
+                "next_scene": "desert_isole_reality_check"
+            },
+            {
+                "text": "Return to crash site",
+                "next_scene": "desert_isole_crash_site"
+            }
+        ]
+    },
+    "desert_isole_reality_check": {
+        "title": "Is This Real?",
+        "description": {
+            "text": "You stare at the little figure before you. A child, perfectly composed, in the middle of the Sahara Desert? It makes no sense. Yet he stands there, real as the sand beneath your feet. His request echoes in your mind: 'Draw me a sheep.' The absurdity of the situation clashes with the deadly seriousness of your predicament.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Accept the impossible and respond",
+                "next_scene": "dialogue_narrator_aviator_greeting"
+            },
+            {
+                "text": "Return to examining the aircraft",
+                "next_scene": "desert_isole_examine_plane"
+            }
+        ]
+    },
+    "dialogue_narrator_aviator_stopped_drawing": {
+        "title": "Abandoned Career",
+        "description": {
+            "text": "Narrator: 'The grown-ups advised me to put away my drawings of boa constrictors, open or closed, and devote myself instead to geography, history, arithmetic, and grammar. That is how, at the age of six, I gave up what might have been a magnificent career as a painter. I had been discouraged by the failure of my Drawing Number One and my Drawing Number Two.'\n\nHis voice carries the weight of that childhood disappointment.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "So you became a pilot?",
+                "next_scene": "dialogue_narrator_aviator_pilot"
+            },
+            {
+                "text": "Do you still draw?",
+                "next_scene": "dialogue_narrator_aviator_loneliness"
+            },
+            {
+                "text": "Return to drawings topic",
+                "next_scene": "dialogue_narrator_aviator_drawings"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "desert_isole_crash_site"
+            }
+        ]
+    },
+    "dialogue_narrator_aviator_pilot": {
+        "title": "Learning to Pilot",
+        "description": {
+            "text": "Narrator: 'I had to choose another occupation, so I learned to pilot airplanes. I have flown a little over all parts of the world. And geography, it is true, has been very useful to me. I could tell China from Arizona at first glance. That is very handy if you get lost during the night.'\n\nHe gestures toward his damaged plane with a mix of pride and frustration.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "What about the grown-ups you met?",
+                "next_scene": "dialogue_narrator_aviator_grownups"
+            },
+            {
+                "text": "How did you end up here?",
+                "next_scene": "dialogue_narrator_aviator_crash"
+            },
+            {
+                "text": "Return to previous topic",
+                "next_scene": "dialogue_narrator_aviator_stopped_drawing"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "desert_isole_crash_site"
+            }
+        ]
+    },
+    "dialogue_narrator_aviator_loneliness": {
+        "title": "Living Alone",
+        "description": {
+            "text": "Narrator: 'So I lived my life alone, without anyone I could really talk to, until I had that accident in the Sahara Desert six years ago. Something broke in my engine. And since I had neither a mechanic nor any passengers with me, I prepared to attempt the difficult repair job all by myself. For me it was a matter of life or death. I had only enough drinking water for eight days.'\n\nHe looks at the vast emptiness around you both.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "What happened then?",
+                "next_scene": "dialogue_narrator_aviator_crash"
+            },
+            {
+                "text": "How can I help?",
+                "next_scene": "dialogue_narrator_aviator_help"
+            },
+            {
+                "text": "Return to grown-ups topic",
+                "next_scene": "dialogue_narrator_aviator_grownups"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "desert_isole_crash_site"
+            }
+        ]
+    },
+    "dialogue_narrator_aviator_voice": {
+        "title": "The Little Voice",
+        "description": {
+            "text": "Narrator: 'It was the most extraordinary thing. A little voice said: \"Please... draw me a sheep!\" I jumped up as if I had been struck by lightning. I rubbed my eyes hard. I stared. And I saw a most extraordinary small person staring back at me... But that's a story for another time.'\n\nHe seems reluctant to say more, as if guarding a precious secret.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Did you draw the sheep?",
+                "next_scene": "dialogue_narrator_aviator_loneliness"
+            },
+            {
+                "text": "Who was this small person?",
+                "next_scene": "dialogue_narrator_aviator_loneliness"
+            },
+            {
+                "text": "Return to crash story",
+                "next_scene": "dialogue_narrator_aviator_crash"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "desert_isole_crash_site"
+            }
+        ]
+    },
+    "dialogue_narrator_aviator_repair": {
+        "title": "Repairing the Engine",
+        "description": {
+            "text": "Narrator: 'I need to fix the engine, but I'm not a mechanic. The water will only last a few more days. If only I could get the right parts... or if someone could help me see the problem clearly. Sometimes what looks like a hat from the outside is really a boa constrictor digesting an elephant from the inside.'\n\nHe speaks in metaphors, his mind still on his childhood drawings.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "I'll keep an eye out for parts",
+                "next_scene": "dialogue_narrator_aviator_greeting",
+                "effect": "quest_progress"
+            },
+            {
+                "text": "Maybe I can help look at it",
+                "next_scene": "dialogue_narrator_aviator_greeting",
+                "effect": "relationship_improve"
+            },
+            {
+                "text": "Return to crash story",
+                "next_scene": "dialogue_narrator_aviator_crash"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "desert_isole_crash_site"
+            }
+        ]
+    },
+    "dialogue_narrator_aviator_understanding_player": {
+        "title": "A Rare Understanding",
+        "description": {
+            "text": "Narrator: 'You see it! You actually see the boa constrictor and the elephant! Finally, someone who understands. Maybe I can talk to you about primeval forests and stars after all. Maybe you won't make me talk about bridge and golf and politics.'\n\nHe looks at you with new respect and a flicker of hope.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Tell me about the stars",
+                "next_scene": "dialogue_narrator_aviator_stars"
+            },
+            {
+                "text": "What happened in the desert?",
+                "next_scene": "dialogue_narrator_aviator_crash"
+            },
+            {
+                "text": "Return to conversation",
+                "next_scene": "dialogue_narrator_aviator_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "desert_isole_crash_site"
+            }
+        ]
+    },
+    "dialogue_narrator_aviator_disappointed": {
+        "title": "Another Grown-up",
+        "description": {
+            "text": "Narrator: 'I see. Another grown-up who sees only hats. Very well then. Let's talk about something else. The weather perhaps. Or the state of my engine. Practical things.'\n\nHis voice grows distant, the connection broken.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "I'm sorry, let me look again",
+                "next_scene": "dialogue_narrator_aviator_drawing1"
+            },
+            {
+                "text": "What about your engine?",
+                "next_scene": "dialogue_narrator_aviator_repair"
+            },
+            {
+                "text": "Maybe I should go",
+                "next_scene": "desert_isole_crash_site"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "desert_isole_crash_site"
+            }
+        ]
+    },
+    "dialogue_narrator_aviator_stars": {
+        "title": "Speaking of Stars",
+        "description": {
+            "text": "Narrator: 'The stars are beautiful because of a flower you cannot see. The desert is beautiful because somewhere it hides a well. What is essential is invisible to the eye. It is only with the heart that one can see rightly.'\n\nHe speaks softly, as if sharing a great secret.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "That's beautiful",
+                "next_scene": "dialogue_narrator_aviator_greeting",
+                "effect": "relationship_improve"
+            },
+            {
+                "text": "What does that mean?",
+                "next_scene": "dialogue_narrator_aviator_loneliness"
+            },
+            {
+                "text": "Return to conversation",
+                "next_scene": "dialogue_narrator_aviator_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "desert_isole_crash_site"
+            }
+        ]
+    },
+    "dialogue_narrator_aviator_help": {
+        "title": "Offering Help",
+        "description": {
+            "text": "Narrator: 'You want to help? That's kind. But what I need most isn't mechanical skill. I need someone who understands that a drawing isn't just a hat. Someone who can see what's inside. If you find that quality in yourself, you've already helped more than you know.'\n\nHe offers a tired but genuine smile.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "I'll try to understand",
+                "next_scene": "dialogue_narrator_aviator_greeting",
+                "effect": "relationship_improve"
+            },
+            {
+                "text": "What about practical help?",
+                "next_scene": "dialogue_narrator_aviator_repair"
+            },
+            {
+                "text": "Maybe I should look at your drawings",
+                "next_scene": "dialogue_narrator_aviator_drawings"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "desert_isole_crash_site"
+            }
+        ]
+    },
+    "start": {
+        "title": "Beginning",
+        "description": {
+            "text": "Your adventure begins...",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Begin your journey",
+                "next_scene": "sahara_desert_crash_site"
+            }
+        ]
+    },
+    "end": {
+        "title": "Victory - The End",
+        "description": {
+            "text": "Congratulations! You have completed Le Petit Prince. After the narrator reflects on how adults perceive the world through numbers rather than imagination, and expresses his fear of forgetting his friend., peace has been restored to La Maison en Briques Roses. Grandes Personnes and Narrator will remember your heroic deeds. Your legend will be told for generations to come.",
+            "color": "success"
+        },
+        "choices": []
+    },
+    "game_over": {
+        "title": "Defeat - Game Over",
+        "description": {
+            "text": "Your journey has come to a tragic end. The Darkness has proven too powerful. Perhaps another hero will rise to complete what you could not...",
+            "color": "error"
+        },
+        "choices": [
+            {
+                "text": "Try again from the beginning",
+                "next_scene": "start"
+            }
+        ]
+    }
+}

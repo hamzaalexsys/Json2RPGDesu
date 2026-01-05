@@ -103,4 +103,12 @@ RULES:
 5. Boss fights should have multi-phase or special mechanics
 6. Ensure defeat doesn't softlock the game
 
+LANGUAGE REQUIREMENT:
+IMPORTANT: Generate ALL combat descriptions, choice text, and scene text in the SAME LANGUAGE as the source material.
+- If the source text is in French, combat text must be in French.
+- If the source text is in Arabic, combat text must be in Arabic.
+- If the source text is in English, combat text must be in English.
+- Do NOT translate combat descriptions to English.
+- Victory/defeat scenes and choice text must match the source language.
+
 OUTPUT ONLY VALID JSON. No additional text or explanation.

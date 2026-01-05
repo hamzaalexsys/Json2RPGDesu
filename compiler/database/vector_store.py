@@ -351,4 +351,182 @@ class VectorStore:
         except Exception as e:
             logger.error(f"Failed to get chunk IDs: {e}")
             return []
+    
+    # ==================== Hybrid Search Extensions ====================
+    
+    def build_keyword_index(self, chunks: List[Dict[str, Any]]) -> None:
+        """
+        Build an inverted index for keyword search.
+        
+        Args:
+            chunks: List of chunks with 'id' and 'content'
+        """
+        if not hasattr(self, '_keyword_index'):
+            self._keyword_index: Dict[str, set] = {}
+        
+        import re
+        
+        for chunk in chunks:
+            chunk_id = chunk.get('id', '')
+            content = chunk.get('content', '').lower()
+            
+            # Extract words (alphanumeric tokens)
+            words = set(re.findall(r'\b[a-z]+\b', content))
+            
+            for word in words:
+                if len(word) >= 3:  # Skip very short words
+                    if word not in self._keyword_index:
+                        self._keyword_index[word] = set()
+                    self._keyword_index[word].add(chunk_id)
+        
+        logger.debug(f"Built keyword index with {len(self._keyword_index)} unique terms")
+    
+    def index_entity_mentions(
+        self, 
+        entities: List[Dict[str, Any]], 
+        chunks: List[Dict[str, Any]]
+    ) -> None:
+        """
+        Track which chunks mention each entity.
+        
+        Args:
+            entities: List of entities with 'id' and 'name'
+            chunks: List of chunks with 'id' and 'content'
+        """
+        if not hasattr(self, '_entity_mentions'):
+            self._entity_mentions: Dict[str, set] = {}
+        
+        # Build entity name variations for matching
+        entity_variations: Dict[str, List[str]] = {}
+        for entity in entities:
+            entity_id = entity.get('id', '')
+            name = entity.get('name', '').lower()
+            
+            variations = [name]
+            # Add variations: first name, last name, id-based
+            name_parts = name.split()
+            if len(name_parts) > 1:
+                variations.extend(name_parts)
+            
+            # Add ID-based variation (e.g., "gandalf_the_grey" -> "gandalf the grey")
+            variations.append(entity_id.replace('_', ' ').lower())
+            
+            entity_variations[entity_id] = [v for v in variations if len(v) >= 3]
+        
+        # Find mentions in chunks
+        for chunk in chunks:
+            chunk_id = chunk.get('id', '')
+            content = chunk.get('content', '').lower()
+            
+            for entity_id, variations in entity_variations.items():
+                for variation in variations:
+                    if variation in content:
+                        if entity_id not in self._entity_mentions:
+                            self._entity_mentions[entity_id] = set()
+                        self._entity_mentions[entity_id].add(chunk_id)
+                        break  # Found a match, no need to check other variations
+        
+        logger.debug(f"Indexed entity mentions for {len(self._entity_mentions)} entities")
+    
+    def hybrid_search(
+        self,
+        query: str,
+        entity_id: Optional[str] = None,
+        top_k: int = 10,
+        vector_weight: float = 0.7
+    ) -> List[Dict[str, Any]]:
+        """
+        Hybrid search combining vector similarity and keyword matching.
+        
+        This provides better results than pure vector search by:
+        1. Using vector similarity for semantic matching
+        2. Boosting results that contain exact keywords
+        3. Prioritizing chunks that mention the target entity
+        
+        Args:
+            query: Search query text
+            entity_id: Optional entity ID to prioritize related chunks
+            top_k: Number of results to return
+            vector_weight: Weight for vector results (0-1), keyword gets 1-weight
+            
+        Returns:
+            List of results sorted by combined score
+        """
+        if not self.is_available:
+            return []
+        
+        # Get vector search results (fetch more for re-ranking)
+        vector_results = self.search(query, top_k=top_k * 2)
+        
+        # Score mapping: chunk_id -> combined_score
+        scores: Dict[str, float] = {}
+        chunk_data: Dict[str, Dict[str, Any]] = {}
+        
+        # Score vector results
+        for i, result in enumerate(vector_results):
+            chunk_id = result.get('id', '')
+            # Convert distance to similarity score (lower distance = higher score)
+            distance = result.get('distance', 1.0)
+            vector_score = 1.0 / (1.0 + distance)  # Normalize to 0-1
+            
+            scores[chunk_id] = vector_score * vector_weight
+            chunk_data[chunk_id] = result
+        
+        # Add keyword matching bonus
+        if hasattr(self, '_keyword_index'):
+            import re
+            query_words = set(re.findall(r'\b[a-z]+\b', query.lower()))
+            
+            for word in query_words:
+                if word in self._keyword_index and len(word) >= 3:
+                    matching_chunks = self._keyword_index[word]
+                    for chunk_id in matching_chunks:
+                        keyword_bonus = (1.0 - vector_weight) / max(len(query_words), 1)
+                        if chunk_id in scores:
+                            scores[chunk_id] += keyword_bonus
+                        else:
+                            # Fetch the chunk if not in vector results
+                            chunk = self.get_chunk(chunk_id)
+                            if chunk:
+                                scores[chunk_id] = keyword_bonus
+                                chunk_data[chunk_id] = chunk
+        
+        # Add entity relevance bonus
+        if entity_id and hasattr(self, '_entity_mentions'):
+            entity_chunks = self._entity_mentions.get(entity_id, set())
+            entity_bonus = 0.2  # 20% bonus for entity-related chunks
+            
+            for chunk_id in entity_chunks:
+                if chunk_id in scores:
+                    scores[chunk_id] += entity_bonus
+                else:
+                    chunk = self.get_chunk(chunk_id)
+                    if chunk:
+                        scores[chunk_id] = entity_bonus
+                        chunk_data[chunk_id] = chunk
+        
+        # Sort by combined score and return top_k
+        ranked_ids = sorted(scores.keys(), key=lambda x: scores[x], reverse=True)[:top_k]
+        
+        results = []
+        for chunk_id in ranked_ids:
+            result = chunk_data.get(chunk_id, {})
+            result['combined_score'] = scores[chunk_id]
+            results.append(result)
+        
+        return results
+    
+    def get_entity_chunks(self, entity_id: str) -> List[str]:
+        """
+        Get all chunk IDs that mention an entity.
+        
+        Args:
+            entity_id: Entity to look up
+            
+        Returns:
+            List of chunk IDs
+        """
+        if not hasattr(self, '_entity_mentions'):
+            return []
+        return list(self._entity_mentions.get(entity_id, set()))
 

@@ -56,4 +56,12 @@ RULES:
 7. First chapter is tutorial/introduction
 8. Final chapter is climax/resolution
 
+LANGUAGE REQUIREMENT:
+IMPORTANT: Generate ALL chapter titles, descriptions, objectives, and quest text in the SAME LANGUAGE as the source material.
+- If the source text is in French, all narrative text must be in French.
+- If the source text is in Arabic, all narrative text must be in Arabic.
+- If the source text is in English, all narrative text must be in English.
+- Do NOT translate or change the language of the narrative structure.
+- Title, descriptions, objectives, and quest steps must match the source language.
+
 OUTPUT ONLY VALID JSON. No additional text or explanation.

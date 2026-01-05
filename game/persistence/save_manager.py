@@ -336,4 +336,235 @@ class SaveManager:
         if self.export_save(slot, backup_path):
             return backup_path
         return None
+    
+    # --- Multiplayer Room Persistence ---
+    
+    def _get_room_save_path(self, room_code: str) -> str:
+        """Get the file path for a room save."""
+        rooms_dir = os.path.join(self._save_dir, "multiplayer_rooms")
+        if not os.path.exists(rooms_dir):
+            os.makedirs(rooms_dir)
+        return os.path.join(rooms_dir, f"room_{room_code}.json")
+    
+    def save_room(self, room_code: str, room_data: Dict[str, Any],
+                  game_state: Optional[Dict[str, Any]] = None) -> bool:
+        """
+        Save a multiplayer room state.
+        
+        Args:
+            room_code: The room's unique code
+            room_data: Room configuration and player data
+            game_state: Optional game state to include
+            
+        Returns:
+            True if saved successfully
+        """
+        save_data = {
+            "version": self.SAVE_VERSION,
+            "type": "multiplayer_room",
+            "timestamp": datetime.now().isoformat(),
+            "room_code": room_code,
+            "room_data": room_data,
+            "game_state": game_state
+        }
+        
+        try:
+            filepath = self._get_room_save_path(room_code)
+            with open(filepath, 'w', encoding='utf-8') as f:
+                json.dump(save_data, f, indent=2, ensure_ascii=False)
+            
+            logger.info(f"Room {room_code} saved")
+            return True
+            
+        except (IOError, OSError, TypeError) as e:
+            logger.error(f"Failed to save room {room_code}: {e}")
+            return False
+    
+    def load_room(self, room_code: str) -> Optional[Dict[str, Any]]:
+        """
+        Load a multiplayer room state.
+        
+        Args:
+            room_code: The room's unique code
+            
+        Returns:
+            Dictionary with room_data and game_state, or None if not found
+        """
+        filepath = self._get_room_save_path(room_code)
+        
+        try:
+            with open(filepath, 'r', encoding='utf-8') as f:
+                save_data = json.load(f)
+            
+            if save_data.get("type") != "multiplayer_room":
+                logger.error(f"Invalid room save file type")
+                return None
+            
+            logger.info(f"Room {room_code} loaded")
+            return {
+                "room_data": save_data.get("room_data", {}),
+                "game_state": save_data.get("game_state"),
+                "timestamp": save_data.get("timestamp")
+            }
+            
+        except FileNotFoundError:
+            logger.debug(f"Room save not found: {room_code}")
+            return None
+        except Exception as e:
+            logger.error(f"Failed to load room {room_code}: {e}")
+            return None
+    
+    def delete_room_save(self, room_code: str) -> bool:
+        """
+        Delete a room save file.
+        
+        Args:
+            room_code: The room's unique code
+            
+        Returns:
+            True if deleted successfully
+        """
+        filepath = self._get_room_save_path(room_code)
+        
+        try:
+            if os.path.exists(filepath):
+                os.remove(filepath)
+                logger.info(f"Deleted room save: {room_code}")
+                return True
+            return False
+        except OSError as e:
+            logger.error(f"Failed to delete room save: {e}")
+            return False
+    
+    def room_save_exists(self, room_code: str) -> bool:
+        """Check if a room save exists."""
+        return os.path.exists(self._get_room_save_path(room_code))
+    
+    def list_room_saves(self) -> List[Dict[str, Any]]:
+        """
+        List all saved multiplayer rooms.
+        
+        Returns:
+            List of room info dictionaries
+        """
+        rooms_dir = os.path.join(self._save_dir, "multiplayer_rooms")
+        if not os.path.exists(rooms_dir):
+            return []
+        
+        rooms = []
+        for filename in os.listdir(rooms_dir):
+            if filename.startswith("room_") and filename.endswith(".json"):
+                room_code = filename[5:-5]  # Remove "room_" prefix and ".json" suffix
+                try:
+                    filepath = os.path.join(rooms_dir, filename)
+                    with open(filepath, 'r', encoding='utf-8') as f:
+                        save_data = json.load(f)
+                    
+                    room_data = save_data.get("room_data", {})
+                    rooms.append({
+                        "room_code": room_code,
+                        "timestamp": save_data.get("timestamp"),
+                        "host_name": room_data.get("host_name", "Unknown"),
+                        "player_count": room_data.get("player_count", 0),
+                        "status": room_data.get("status", "unknown"),
+                        "has_game_state": save_data.get("game_state") is not None
+                    })
+                except Exception as e:
+                    logger.warning(f"Failed to read room save {filename}: {e}")
+        
+        # Sort by timestamp, most recent first
+        rooms.sort(key=lambda x: x.get("timestamp", ""), reverse=True)
+        return rooms
+    
+    def cleanup_old_room_saves(self, max_age_hours: int = 24) -> int:
+        """
+        Remove old room saves.
+        
+        Args:
+            max_age_hours: Maximum age in hours
+            
+        Returns:
+            Number of saves removed
+        """
+        rooms_dir = os.path.join(self._save_dir, "multiplayer_rooms")
+        if not os.path.exists(rooms_dir):
+            return 0
+        
+        removed = 0
+        cutoff = datetime.now()
+        
+        for filename in os.listdir(rooms_dir):
+            if not filename.endswith(".json"):
+                continue
+            
+            filepath = os.path.join(rooms_dir, filename)
+            try:
+                with open(filepath, 'r', encoding='utf-8') as f:
+                    save_data = json.load(f)
+                
+                timestamp_str = save_data.get("timestamp")
+                if timestamp_str:
+                    save_time = datetime.fromisoformat(timestamp_str)
+                    age_hours = (cutoff - save_time).total_seconds() / 3600
+                    
+                    if age_hours > max_age_hours:
+                        os.remove(filepath)
+                        removed += 1
+                        logger.info(f"Removed old room save: {filename}")
+                        
+            except Exception as e:
+                logger.warning(f"Error processing room save {filename}: {e}")
+        
+        return removed
+    
+    # --- Multiplayer Save with Room Context ---
+    
+    def save_multiplayer_game(self, room_code: str, game_state: Dict[str, Any],
+                              player_states: List[Dict[str, Any]],
+                              room_settings: Dict[str, Any]) -> bool:
+        """
+        Save a complete multiplayer game state.
+        
+        Args:
+            room_code: The room's unique code
+            game_state: The game state dictionary
+            player_states: List of player state dictionaries
+            room_settings: Room configuration settings
+            
+        Returns:
+            True if saved successfully
+        """
+        room_data = {
+            "room_code": room_code,
+            "settings": room_settings,
+            "players": player_states,
+            "player_count": len(player_states),
+            "status": "paused"  # Saved games are considered paused
+        }
+        
+        return self.save_room(room_code, room_data, game_state)
+    
+    def load_multiplayer_game(self, room_code: str) -> Optional[Dict[str, Any]]:
+        """
+        Load a complete multiplayer game state.
+        
+        Args:
+            room_code: The room's unique code
+            
+        Returns:
+            Dictionary with all game data, or None if not found
+        """
+        data = self.load_room(room_code)
+        if not data:
+            return None
+        
+        room_data = data.get("room_data", {})
+        
+        return {
+            "room_code": room_code,
+            "settings": room_data.get("settings", {}),
+            "players": room_data.get("players", []),
+            "game_state": data.get("game_state"),
+            "timestamp": data.get("timestamp")
+        }
 

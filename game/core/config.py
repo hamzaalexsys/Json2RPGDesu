@@ -108,11 +108,51 @@ class UIConfig:
 
 
 @dataclass
+class MultiplayerConfig:
+    """Multiplayer-related configuration."""
+    default_port: int = 8765
+    max_players_per_room: int = 8
+    min_players_per_room: int = 1
+    room_code_length: int = 6
+    heartbeat_interval: int = 5  # seconds
+    reconnect_timeout: int = 300  # seconds (5 minutes)
+    turn_timeout: Optional[int] = None  # seconds, None for no timeout
+    save_room_state: bool = True
+    allow_spectators: bool = False
+    rooms_persistence_file: str = "saves/multiplayer_rooms.json"
+    tokens_persistence_file: str = "saves/reconnection_tokens.json"
+    sessions_directory: str = "saves"
+    
+    def to_dict(self) -> Dict[str, Any]:
+        """Convert to dictionary."""
+        return {
+            'default_port': self.default_port,
+            'max_players_per_room': self.max_players_per_room,
+            'min_players_per_room': self.min_players_per_room,
+            'room_code_length': self.room_code_length,
+            'heartbeat_interval': self.heartbeat_interval,
+            'reconnect_timeout': self.reconnect_timeout,
+            'turn_timeout': self.turn_timeout,
+            'save_room_state': self.save_room_state,
+            'allow_spectators': self.allow_spectators,
+            'rooms_persistence_file': self.rooms_persistence_file,
+            'tokens_persistence_file': self.tokens_persistence_file,
+            'sessions_directory': self.sessions_directory,
+        }
+    
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> 'MultiplayerConfig':
+        """Create from dictionary."""
+        return cls(**{k: v for k, v in data.items() if k in cls.__dataclass_fields__})
+
+
+@dataclass
 class GameConfig:
     """Main game configuration container."""
     combat: CombatConfig = field(default_factory=CombatConfig)
     player: PlayerConfig = field(default_factory=PlayerConfig)
     ui: UIConfig = field(default_factory=UIConfig)
+    multiplayer: MultiplayerConfig = field(default_factory=MultiplayerConfig)
     difficulty: Difficulty = Difficulty.NORMAL
     story_file: str = "story.json"
     start_scene: str = "start"
@@ -124,6 +164,7 @@ class GameConfig:
             'combat': self.combat.to_dict(),
             'player': self.player.to_dict(),
             'ui': self.ui.to_dict(),
+            'multiplayer': self.multiplayer.to_dict(),
             'difficulty': self.difficulty.value,
             'story_file': self.story_file,
             'start_scene': self.start_scene,
@@ -137,6 +178,7 @@ class GameConfig:
             combat=CombatConfig.from_dict(data.get('combat', {})),
             player=PlayerConfig.from_dict(data.get('player', {})),
             ui=UIConfig.from_dict(data.get('ui', {})),
+            multiplayer=MultiplayerConfig.from_dict(data.get('multiplayer', {})),
             difficulty=Difficulty(data.get('difficulty', 'normal')),
             story_file=data.get('story_file', 'story.json'),
             start_scene=data.get('start_scene', 'start'),
@@ -308,4 +350,9 @@ class ConfigManager:
     def ui(self) -> UIConfig:
         """Shortcut to UI configuration."""
         return self._config.ui
+    
+    @property
+    def multiplayer(self) -> MultiplayerConfig:
+        """Shortcut to multiplayer configuration."""
+        return self._config.multiplayer
 

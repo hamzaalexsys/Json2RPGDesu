@@ -87,4 +87,12 @@ RULES:
 6. Prefer redirects over new content when appropriate
 7. New scenes should connect to existing story flow
 
+LANGUAGE REQUIREMENT:
+IMPORTANT: Generate ALL repaired content, descriptions, and choice text in the SAME LANGUAGE as the source material.
+- If the source text is in French, all repair text must be in French.
+- If the source text is in Arabic, all repair text must be in Arabic.
+- If the source text is in English, all repair text must be in English.
+- Do NOT translate repair content to English.
+- Scene descriptions and choice texts must match the source language.
+
 OUTPUT ONLY VALID JSON. No additional text or explanation.

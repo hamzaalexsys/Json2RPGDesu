@@ -43,6 +43,13 @@ Examples:
   python main.py --difficulty hard        Set game difficulty
   python main.py --ink                    Use cyberpunk neon UI (Node.js)
 
+Multiplayer:
+  python main.py multiplayer host                    Host a multiplayer game
+  python main.py multiplayer host --port 8765        Host on specific port
+  python main.py multiplayer join ABC123 --host 192.168.1.5:8765  Join a game
+  python main.py multiplayer resume ABC123           Resume a saved room
+  python main.py multiplayer list                    List saved rooms
+
 (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧ Happy adventuring! ✧･ﾟ:*ヽ(◕ヮ◕ヽ)
 """
     )
@@ -109,6 +116,109 @@ Examples:
         '--version',
         action='version',
         version=f'%(prog)s {__version__}'
+    )
+    
+    # Multiplayer subcommands
+    subparsers = parser.add_subparsers(dest='command', help='Commands')
+    
+    # Multiplayer parent parser
+    mp_parser = subparsers.add_parser(
+        'multiplayer',
+        help='Multiplayer commands',
+        formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    mp_subparsers = mp_parser.add_subparsers(dest='mp_command', help='Multiplayer actions')
+    
+    # Host command
+    host_parser = mp_subparsers.add_parser('host', help='Host a multiplayer game')
+    host_parser.add_argument(
+        '--port', '-p',
+        type=int,
+        default=8765,
+        help='Port to host on (default: 8765)'
+    )
+    host_parser.add_argument(
+        '--name', '-n',
+        default='Host',
+        help='Your player name (default: Host)'
+    )
+    host_parser.add_argument(
+        '--max-players', '-m',
+        type=int,
+        default=8,
+        help='Maximum players (default: 8)'
+    )
+    host_parser.add_argument(
+        '--story', '-s',
+        default='story.json',
+        help='Story file to use (default: story.json)'
+    )
+    host_parser.add_argument(
+        '--private',
+        action='store_true',
+        help='Create a private room'
+    )
+    host_parser.add_argument(
+        '--password',
+        help='Set a room password'
+    )
+    
+    # Join command
+    join_parser = mp_subparsers.add_parser('join', help='Join a multiplayer game')
+    join_parser.add_argument(
+        'code',
+        help='Room code to join'
+    )
+    join_parser.add_argument(
+        '--host', '-H',
+        default='localhost:8765',
+        help='Host address (default: localhost:8765)'
+    )
+    join_parser.add_argument(
+        '--name', '-n',
+        required=True,
+        help='Your player name'
+    )
+    join_parser.add_argument(
+        '--password',
+        help='Room password if required'
+    )
+    
+    # Resume command
+    resume_parser = mp_subparsers.add_parser('resume', help='Resume a saved room')
+    resume_parser.add_argument(
+        'code',
+        help='Room code to resume'
+    )
+    resume_parser.add_argument(
+        '--port', '-p',
+        type=int,
+        default=8765,
+        help='Port to host on (default: 8765)'
+    )
+    
+    # List command
+    list_parser = mp_subparsers.add_parser('list', help='List saved multiplayer rooms')
+    list_parser.add_argument(
+        '--all', '-a',
+        action='store_true',
+        help='Show all rooms including finished ones'
+    )
+    
+    # Info command
+    info_parser = mp_subparsers.add_parser('info', help='Show info about a room')
+    info_parser.add_argument(
+        'code',
+        help='Room code to get info about'
+    )
+    
+    # Cleanup command
+    cleanup_parser = mp_subparsers.add_parser('cleanup', help='Clean up old room saves')
+    cleanup_parser.add_argument(
+        '--max-age',
+        type=int,
+        default=24,
+        help='Maximum age in hours (default: 24)'
     )
     
     return parser
@@ -499,6 +609,332 @@ def run_legacy_engine() -> None:
     game.run()
 
 
+# --- Multiplayer Commands ---
+
+def run_multiplayer_host(args: argparse.Namespace) -> int:
+    """
+    Host a multiplayer game.
+    
+    Args:
+        args: Parsed arguments with port, name, etc.
+        
+    Returns:
+        Exit code
+    """
+    from game.core.config import ConfigManager
+    from game.multiplayer import MultiplayerEngine, RoomSettings
+    
+    print(f"\n✧･ﾟ: *✧ Starting Multiplayer Host ✧*:･ﾟ✧")
+    print("─" * 50)
+    
+    # Configure
+    config_manager = ConfigManager()
+    config = config_manager.get_config()
+    config.story_file = args.story
+    config.multiplayer.default_port = args.port
+    config.multiplayer.max_players_per_room = args.max_players
+    config_manager.set_config(config)
+    
+    # Create engine and room
+    engine = MultiplayerEngine(config_manager)
+    
+    settings = RoomSettings(
+        max_players=args.max_players,
+        private=args.private,
+        password=args.password,
+        story_file=args.story,
+    )
+    
+    room = engine.create_room(args.name, settings)
+    
+    print(f"\n✓ Room created successfully!")
+    print(f"\n📍 Room Code: {room.code}")
+    print(f"👤 Host: {args.name}")
+    print(f"🔌 Port: {args.port}")
+    print(f"👥 Max Players: {args.max_players}")
+    print(f"📖 Story: {args.story}")
+    if args.private:
+        print(f"🔒 Private room")
+    if args.password:
+        print(f"🔑 Password protected")
+    
+    print(f"\n─" * 50)
+    print(f"Share this code with other players: {room.code}")
+    print(f"Other players can join with:")
+    print(f"  python main.py multiplayer join {room.code} --host <your_ip>:{args.port} --name <name>")
+    print(f"\n─" * 50)
+    
+    print("\n⚠️  Note: Full WebSocket server not yet implemented.")
+    print("    Room has been created and saved. Players can join when server is running.")
+    
+    # Show room info
+    print(f"\n📋 Room Info:")
+    print(f"   Status: {room.status.value}")
+    print(f"   Players: {room.player_count}/{settings.max_players}")
+    for player in room.players:
+        host_tag = " (Host)" if player.is_host else ""
+        print(f"   - {player.name}{host_tag}")
+    
+    return 0
+
+
+def run_multiplayer_join(args: argparse.Namespace) -> int:
+    """
+    Join a multiplayer game.
+    
+    Args:
+        args: Parsed arguments with code, host, name
+        
+    Returns:
+        Exit code
+    """
+    print(f"\n✧･ﾟ: *✧ Joining Multiplayer Game ✧*:･ﾟ✧")
+    print("─" * 50)
+    
+    print(f"\n📍 Room Code: {args.code}")
+    print(f"🌐 Host: {args.host}")
+    print(f"👤 Name: {args.name}")
+    
+    print("\n⚠️  Note: Full WebSocket client not yet implemented.")
+    print("    Connection info has been saved for when client is ready.")
+    
+    # Save session info for when client is implemented
+    from game.multiplayer.reconnection import SessionManager, PlayerSession
+    import uuid
+    
+    session_mgr = SessionManager()
+    session = PlayerSession(
+        player_id=str(uuid.uuid4())[:8],
+        player_name=args.name,
+        room_code=args.code.upper(),
+        token="",  # Will be set by server
+        host=args.host,
+        is_host=False,
+    )
+    session_mgr.save_session(session)
+    
+    print(f"\n✓ Session saved. Ready to connect when server is available.")
+    
+    return 0
+
+
+def run_multiplayer_resume(args: argparse.Namespace) -> int:
+    """
+    Resume a saved multiplayer room.
+    
+    Args:
+        args: Parsed arguments with code, port
+        
+    Returns:
+        Exit code
+    """
+    from game.persistence.save_manager import SaveManager
+    
+    print(f"\n✧･ﾟ: *✧ Resuming Multiplayer Room ✧*:･ﾟ✧")
+    print("─" * 50)
+    
+    save_mgr = SaveManager()
+    room_data = save_mgr.load_room(args.code.upper())
+    
+    if not room_data:
+        print(f"\n✗ Room {args.code} not found in saved rooms.")
+        print("  Use 'python main.py multiplayer list' to see available rooms.")
+        return 1
+    
+    print(f"\n✓ Room {args.code} found!")
+    print(f"\n📋 Room Info:")
+    print(f"   Saved: {room_data.get('timestamp', 'Unknown')}")
+    
+    rd = room_data.get('room_data', {})
+    print(f"   Players: {len(rd.get('players', []))}")
+    for player in rd.get('players', []):
+        name = player.get('name', 'Unknown')
+        host_tag = " (Host)" if player.get('is_host') else ""
+        print(f"   - {name}{host_tag}")
+    
+    has_state = room_data.get('game_state') is not None
+    print(f"   Has game state: {'Yes' if has_state else 'No'}")
+    
+    print(f"\n⚠️  Note: Full WebSocket server not yet implemented.")
+    print(f"    Room data loaded and ready to resume when server is running.")
+    
+    return 0
+
+
+def run_multiplayer_list(args: argparse.Namespace) -> int:
+    """
+    List saved multiplayer rooms.
+    
+    Args:
+        args: Parsed arguments
+        
+    Returns:
+        Exit code
+    """
+    from game.persistence.save_manager import SaveManager
+    
+    print(f"\n✧･ﾟ: *✧ Saved Multiplayer Rooms ✧*:･ﾟ✧")
+    print("═" * 60)
+    
+    save_mgr = SaveManager()
+    rooms = save_mgr.list_room_saves()
+    
+    if not rooms:
+        print("\nNo saved rooms found.")
+        print("Start hosting with: python main.py multiplayer host")
+        return 0
+    
+    for room in rooms:
+        status_icon = {
+            'waiting': '⏳',
+            'in_progress': '🎮',
+            'paused': '⏸️',
+            'finished': '✅',
+            'closed': '🔒',
+        }.get(room.get('status', ''), '❓')
+        
+        print(f"\n{status_icon} [{room['room_code']}]")
+        print(f"   Host: {room.get('host_name', 'Unknown')}")
+        print(f"   Players: {room.get('player_count', 0)}")
+        print(f"   Status: {room.get('status', 'unknown')}")
+        print(f"   Saved: {room.get('timestamp', 'Unknown')}")
+        print(f"   Has game: {'Yes' if room.get('has_game_state') else 'No'}")
+    
+    print(f"\n{'═' * 60}")
+    print(f"Total: {len(rooms)} room(s)")
+    
+    return 0
+
+
+def run_multiplayer_info(args: argparse.Namespace) -> int:
+    """
+    Show info about a specific room.
+    
+    Args:
+        args: Parsed arguments with code
+        
+    Returns:
+        Exit code
+    """
+    from game.persistence.save_manager import SaveManager
+    
+    print(f"\n✧･ﾟ: *✧ Room Info: {args.code} ✧*:･ﾟ✧")
+    print("═" * 60)
+    
+    save_mgr = SaveManager()
+    room_data = save_mgr.load_room(args.code.upper())
+    
+    if not room_data:
+        print(f"\n✗ Room {args.code} not found.")
+        return 1
+    
+    rd = room_data.get('room_data', {})
+    settings = rd.get('settings', {})
+    
+    print(f"\n📍 Room Code: {args.code.upper()}")
+    print(f"📅 Saved: {room_data.get('timestamp', 'Unknown')}")
+    print(f"📊 Status: {rd.get('status', 'unknown')}")
+    
+    print(f"\n⚙️  Settings:")
+    print(f"   Max Players: {settings.get('max_players', 8)}")
+    print(f"   Turn Timeout: {settings.get('turn_timeout', 'None')}")
+    print(f"   Spectators: {'Allowed' if settings.get('allow_spectators') else 'Not allowed'}")
+    print(f"   Private: {'Yes' if settings.get('private') else 'No'}")
+    print(f"   Password: {'Set' if settings.get('has_password') else 'None'}")
+    
+    players = rd.get('players', [])
+    print(f"\n👥 Players ({len(players)}):")
+    for player in players:
+        name = player.get('name', 'Unknown')
+        host_tag = " 👑" if player.get('is_host') else ""
+        connected = "🟢" if player.get('is_connected') else "🔴"
+        ready = "✓" if player.get('is_ready') else "○"
+        print(f"   {connected} {name}{host_tag} [{ready}]")
+    
+    game_state = room_data.get('game_state')
+    if game_state:
+        print(f"\n🎮 Game State:")
+        story = game_state.get('story', {})
+        print(f"   Current Scene: {story.get('current_scene', 'N/A')}")
+        print(f"   Scenes Visited: {len(story.get('scenes_visited', []))}")
+        
+        players_state = game_state.get('players', [])
+        if players_state:
+            print(f"\n💚 Player Stats:")
+            for ps in players_state:
+                hp = f"{ps.get('health', 0)}/{ps.get('max_health', 100)}"
+                alive = "💚" if ps.get('is_alive') else "💀"
+                print(f"   {alive} {ps.get('name', 'Unknown')}: {hp} HP")
+    
+    return 0
+
+
+def run_multiplayer_cleanup(args: argparse.Namespace) -> int:
+    """
+    Clean up old room saves.
+    
+    Args:
+        args: Parsed arguments with max_age
+        
+    Returns:
+        Exit code
+    """
+    from game.persistence.save_manager import SaveManager
+    from game.multiplayer.reconnection import ReconnectionManager
+    
+    print(f"\n✧･ﾟ: *✧ Cleaning Up Old Data ✧*:･ﾟ✧")
+    print("─" * 50)
+    
+    save_mgr = SaveManager()
+    
+    # Clean up old room saves
+    rooms_removed = save_mgr.cleanup_old_room_saves(max_age_hours=args.max_age)
+    print(f"\n✓ Removed {rooms_removed} old room save(s)")
+    
+    # Clean up expired tokens
+    reconnect_mgr = ReconnectionManager()
+    tokens_removed = reconnect_mgr.cleanup_expired()
+    print(f"✓ Removed {tokens_removed} expired token(s)")
+    
+    print(f"\n─" * 50)
+    print("Cleanup complete!")
+    
+    return 0
+
+
+def handle_multiplayer_command(args: argparse.Namespace) -> int:
+    """
+    Handle multiplayer subcommands.
+    
+    Args:
+        args: Parsed arguments
+        
+    Returns:
+        Exit code
+    """
+    if not hasattr(args, 'mp_command') or args.mp_command is None:
+        print("Usage: python main.py multiplayer <command>")
+        print("Commands: host, join, resume, list, info, cleanup")
+        print("Use 'python main.py multiplayer <command> --help' for more info")
+        return 1
+    
+    command_handlers = {
+        'host': run_multiplayer_host,
+        'join': run_multiplayer_join,
+        'resume': run_multiplayer_resume,
+        'list': run_multiplayer_list,
+        'info': run_multiplayer_info,
+        'cleanup': run_multiplayer_cleanup,
+    }
+    
+    handler = command_handlers.get(args.mp_command)
+    if handler:
+        return handler(args)
+    
+    print(f"Unknown multiplayer command: {args.mp_command}")
+    return 1
+
+
 def main() -> int:
     """
     Main entry point.
@@ -510,7 +946,11 @@ def main() -> int:
     args = parser.parse_args()
     
     try:
-        # Handle utility commands first
+        # Handle multiplayer commands
+        if args.command == 'multiplayer':
+            return handle_multiplayer_command(args)
+        
+        # Handle utility commands
         if args.validate:
             success = validate_story_file(args.validate)
             return 0 if success else 1

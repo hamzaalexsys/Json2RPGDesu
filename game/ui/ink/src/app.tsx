@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Box, Text, useApp, useInput } from 'ink';
+import { Box, Text, useApp } from 'ink';
 import { colors, emoticons } from './theme.js';
 import { TitleScreen } from './screens/TitleScreen.js';
 import { MainMenu } from './screens/MainMenu.js';
@@ -64,13 +64,14 @@ interface AppProps {
 
 /**
  * Main App Component
- * 
+ *
  * Manages game state and renders appropriate screens
  * Communicates with Python backend via stdin/stdout
+ * User input is sent from Python, not captured locally
  */
 export const App: React.FC<AppProps> = ({ onCommand }) => {
   const { exit } = useApp();
-  
+
   const [state, setState] = useState<GameState>({
     screen: 'title',
     choices: [],
@@ -81,7 +82,7 @@ export const App: React.FC<AppProps> = ({ onCommand }) => {
     isPlayerTurn: true,
     waitingForInput: false,
   });
-  
+
   // Listen for commands from Python via stdin
   useEffect(() => {
     const handleData = (data: Buffer) => {
@@ -95,34 +96,34 @@ export const App: React.FC<AppProps> = ({ onCommand }) => {
         }
       }
     };
-    
+
     process.stdin.on('data', handleData);
     return () => {
       process.stdin.off('data', handleData);
     };
   }, []);
-  
+
   // Handle commands from Python
   const handleCommand = useCallback((command: any) => {
     switch (command.type) {
       case 'set_screen':
         setState(prev => ({ ...prev, screen: command.screen }));
         break;
-        
+
       case 'display_title':
         setState(prev => ({ ...prev, screen: 'title' }));
         break;
-        
+
       case 'display_menu':
-        setState(prev => ({ 
-          ...prev, 
+        setState(prev => ({
+          ...prev,
           screen: 'menu',
           waitingForInput: true,
           inputType: 'choice',
           numChoices: command.options?.length || 5,
         }));
         break;
-        
+
       case 'display_scene':
         setState(prev => ({
           ...prev,
@@ -131,7 +132,7 @@ export const App: React.FC<AppProps> = ({ onCommand }) => {
           players: command.players || prev.players,
         }));
         break;
-        
+
       case 'display_choices':
         setState(prev => ({
           ...prev,
@@ -141,7 +142,7 @@ export const App: React.FC<AppProps> = ({ onCommand }) => {
           numChoices: command.choices.length,
         }));
         break;
-        
+
       case 'display_combat':
         setState(prev => ({
           ...prev,
@@ -153,7 +154,7 @@ export const App: React.FC<AppProps> = ({ onCommand }) => {
           isPlayerTurn: true,
         }));
         break;
-        
+
       case 'display_message':
         setState(prev => ({
           ...prev,
@@ -161,7 +162,7 @@ export const App: React.FC<AppProps> = ({ onCommand }) => {
           messageType: command.messageType,
         }));
         break;
-        
+
       case 'get_input':
         setState(prev => ({
           ...prev,
@@ -171,110 +172,39 @@ export const App: React.FC<AppProps> = ({ onCommand }) => {
           numChoices: command.numChoices,
         }));
         break;
-        
+
+      case 'set_colors':
+        // Could be used to adjust theming
+        break;
+
+      case 'animate_attack':
+      case 'loading':
       case 'update_players':
-        setState(prev => ({ ...prev, players: command.players }));
-        break;
-        
       case 'update_combat_log':
-        setState(prev => ({
-          ...prev,
-          combatLog: [...prev.combatLog, command.message],
-        }));
-        break;
-        
       case 'set_progress':
-        setState(prev => ({ ...prev, progress: command.progress }));
-        break;
-        
       case 'wait_for_continue':
-        setState(prev => ({
-          ...prev,
-          waitingForInput: true,
-          inputType: 'continue',
-          inputPrompt: command.prompt || 'Press Enter to continue...',
-        }));
+        // These are visual updates, handled by display methods
         break;
-        
+
       case 'exit':
         exit();
         break;
-        
+
       default:
         // Unknown command
         break;
     }
   }, [exit]);
-  
-  // Send response to Python
-  const sendResponse = useCallback((response: any) => {
-    const json = JSON.stringify(response);
-    process.stdout.write(json + '\n');
-    setState(prev => ({ ...prev, waitingForInput: false }));
-  }, []);
-  
-  // Handle user input
-  useInput((input, key) => {
-    if (!state.waitingForInput) return;
-    
-    switch (state.inputType) {
-      case 'choice':
-        if (input >= '1' && input <= '9') {
-          const index = parseInt(input) - 1;
-          if (index < (state.numChoices || 0)) {
-            sendResponse({ type: 'choice', value: input, index });
-          }
-        } else if (key.return) {
-          sendResponse({ type: 'choice', value: '1', index: 0 });
-        }
-        break;
-        
-      case 'combat':
-        const actionMap: Record<string, string> = {
-          'a': 'attack', 'd': 'defend', 'h': 'heal', 's': 'special',
-        };
-        if (actionMap[input.toLowerCase()]) {
-          sendResponse({ type: 'combat_action', value: actionMap[input.toLowerCase()] });
-        }
-        break;
-        
-      case 'yesno':
-        if (input.toLowerCase() === 'y' || input.toLowerCase() === 'yes') {
-          sendResponse({ type: 'yesno', value: true });
-        } else if (input.toLowerCase() === 'n' || input.toLowerCase() === 'no') {
-          sendResponse({ type: 'yesno', value: false });
-        }
-        break;
-        
-      case 'continue':
-        if (key.return || input) {
-          sendResponse({ type: 'continue' });
-        }
-        break;
-        
-      default:
-        break;
-    }
-  });
-  
-  // Handle screen-specific actions
-  const handleMenuSelect = (optionId: string) => {
-    sendResponse({ type: 'menu_select', value: optionId });
-  };
-  
-  const handleCombatAction = (action: string) => {
-    sendResponse({ type: 'combat_action', value: action });
-  };
-  
+
   // Render current screen
   const renderScreen = () => {
     switch (state.screen) {
       case 'title':
         return <TitleScreen />;
-        
+
       case 'menu':
-        return <MainMenu onSelect={handleMenuSelect} />;
-        
+        return <MainMenu onSelect={() => {}} />;
+
       case 'game':
         return (
           <GameScreen
@@ -285,7 +215,7 @@ export const App: React.FC<AppProps> = ({ onCommand }) => {
             currentPlayerName={state.players[state.currentPlayerIndex]?.name}
           />
         );
-        
+
       case 'combat':
         return (
           <CombatScreen
@@ -294,25 +224,25 @@ export const App: React.FC<AppProps> = ({ onCommand }) => {
             combatLog={state.combatLog}
             currentPlayerIndex={state.currentPlayerIndex}
             isPlayerTurn={state.isPlayerTurn}
-            onAction={handleCombatAction}
+            onAction={() => {}}
           />
         );
-        
+
       case 'credits':
         return <CreditsScreen />;
-        
+
       case 'loading':
         return (
           <Box flexDirection="column" alignItems="center">
             <NeonText animate glow>Loading... ローディング</NeonText>
           </Box>
         );
-        
+
       default:
         return <TitleScreen />;
     }
   };
-  
+
   return (
     <Box flexDirection="column">
       {/* Message display */}
@@ -328,12 +258,12 @@ export const App: React.FC<AppProps> = ({ onCommand }) => {
           </Text>
         </Box>
       )}
-      
+
       {/* Main screen */}
       {renderScreen()}
-      
-      {/* Input prompt */}
-      {state.waitingForInput && state.inputPrompt && state.inputType !== 'choice' && (
+
+      {/* Input prompt - show that we're waiting for Python input */}
+      {state.waitingForInput && state.inputPrompt && (
         <Box marginTop={1}>
           <Text color={colors.neonCyan}>{state.inputPrompt}</Text>
         </Box>
@@ -343,4 +273,3 @@ export const App: React.FC<AppProps> = ({ onCommand }) => {
 };
 
 export default App;
-

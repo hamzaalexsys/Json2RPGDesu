@@ -74,4 +74,12 @@ RULES:
 5. Quest-giving NPCs should have choice leading to quest acceptance
 6. Dialogue IDs: "dialogue_[npc_id]_[topic]"
 
+LANGUAGE REQUIREMENT:
+IMPORTANT: Generate ALL NPC dialogue, descriptions, and choice text in the SAME LANGUAGE as the source material.
+- If the source text is in French, NPC dialogue must be in French.
+- If the source text is in Arabic, NPC dialogue must be in Arabic.
+- If the source text is in English, NPC dialogue must be in English.
+- Do NOT translate NPC speech to English.
+- Preserve the character's original language and speech patterns.
+
 OUTPUT ONLY VALID JSON. No additional text or explanation.

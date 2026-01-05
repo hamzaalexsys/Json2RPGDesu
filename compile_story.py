@@ -7,6 +7,11 @@ Usage:
     python compile_story.py path/to/story.txt
     python compile_story.py --text "Your story text here..."
     python compile_story.py --text "..." --verbose  # For detailed logging
+
+Checkpoint Control:
+    python compile_story.py book.pdf --resume        # Resume from checkpoint
+    python compile_story.py book.pdf --no-checkpoint # Disable checkpoints
+    python compile_story.py --checkpoint-file path   # Resume from specific file
 """
 
 import asyncio
@@ -14,6 +19,7 @@ import sys
 import argparse
 from pathlib import Path
 from datetime import datetime
+from typing import Optional
 
 
 def setup_compiler_logging(verbose=False, log_file=None):
@@ -24,13 +30,32 @@ def setup_compiler_logging(verbose=False, log_file=None):
     return setup_logging(level=level, log_file=log_file, verbose=verbose)
 
 
-async def compile_story(input_path=None, text=None, output="compiled_story.json", verbose=False):
-    """Compile a story from PDF, text file, or direct text."""
+async def compile_story(
+    input_path: Optional[str] = None,
+    text: Optional[str] = None,
+    output: str = "compiled_story.json",
+    verbose: bool = False,
+    resume: bool = False,
+    no_checkpoint: bool = False,
+    checkpoint_file: Optional[str] = None
+):
+    """Compile a story from PDF, text file, or direct text.
+    
+    Args:
+        input_path: Path to PDF or text file
+        text: Direct text input
+        output: Output file name
+        verbose: Enable verbose logging
+        resume: Resume from checkpoint if available
+        no_checkpoint: Disable checkpointing entirely
+        checkpoint_file: Resume from specific checkpoint file
+    """
     # Set up logging first
     log_file = Path("compiler_log.txt") if verbose else None
     setup_compiler_logging(verbose=verbose, log_file=log_file)
     
     from compiler.orchestrator import Orchestrator
+    from compiler.config import get_config
     from compiler.logging_config import get_logger
     
     logger = get_logger("compile_story")
@@ -45,12 +70,31 @@ async def compile_story(input_path=None, text=None, output="compiled_story.json"
         print(f"[INFO] Verbose logging enabled - also writing to {log_file}")
         print("")
     
-    orchestrator = Orchestrator()
+    # Configure checkpoint settings based on CLI flags
+    config = get_config()
+    
+    if no_checkpoint:
+        config.checkpoint.enabled = False
+        logger.info("Checkpoints disabled (--no-checkpoint)")
+    else:
+        config.checkpoint.enabled = True
+        config.checkpoint.explicit_resume = resume
+        if checkpoint_file:
+            config.checkpoint.explicit_checkpoint_file = Path(checkpoint_file)
+            logger.info(f"Using explicit checkpoint file: {checkpoint_file}")
+        elif resume:
+            logger.info("Resume mode enabled (--resume)")
+    
+    orchestrator = Orchestrator(config=config)
     
     try:
         if text:
             logger.info(f"Compiling from text input ({len(text)} characters)")
-            result = await orchestrator.compile_text(text)
+            # Use a hash-based name for direct text input
+            import hashlib
+            text_hash = hashlib.sha256(text.encode('utf-8')).hexdigest()[:8]
+            source_name = f"text_input_{text_hash}"
+            result = await orchestrator.compile_text(text, source_filename=source_name)
         elif input_path:
             input_file = Path(input_path)
             if not input_file.exists():
@@ -64,7 +108,8 @@ async def compile_story(input_path=None, text=None, output="compiled_story.json"
                 logger.info(f"Compiling text file: {input_file.name}")
                 text_content = input_file.read_text(encoding='utf-8')
                 logger.debug(f"Read {len(text_content)} characters from file")
-                result = await orchestrator.compile_text(text_content)
+                # Pass the filename for checkpoint tracking
+                result = await orchestrator.compile_text(text_content, source_filename=input_file.name)
         else:
             logger.error("No input provided!")
             return False
@@ -118,7 +163,8 @@ async def compile_story(input_path=None, text=None, output="compiled_story.json"
             for issue in result.get("issues", [])[:10]:
                 issue_type = issue.get('type', 'ERROR')
                 issue_msg = issue.get('message', 'Unknown error')
-                print(f"   - [{issue_type}] {issue_msg}")
+                scene_id = issue.get('scene_id', 'unknown')
+                print(f"   - [{issue_type}] Scene '{scene_id}': {issue_msg}")
             
             if len(result.get("issues", [])) > 10:
                 print(f"   ... and {len(result['issues']) - 10} more issues")
@@ -147,6 +193,20 @@ EXAMPLES:
   python compile_story.py story.txt -o my_story.json
   python compile_story.py --text "Once upon a time..."
   python compile_story.py book.pdf --verbose  # Detailed logging
+
+CHECKPOINT CONTROL:
+  python compile_story.py book.pdf --resume
+      Resume from checkpoint (if one exists for this source)
+  
+  python compile_story.py book.pdf --no-checkpoint
+      Disable checkpointing entirely (no save or resume)
+  
+  python compile_story.py book.pdf --checkpoint-file output/checkpoints/checkpoint_abc123.json
+      Resume from a specific checkpoint file (ignores source matching)
+
+NOTE: Each source file gets its own checkpoint. Checkpoints are saved
+      automatically but resume requires --resume flag to prevent
+      accidentally resuming from a different book's checkpoint.
 """
     )
     parser.add_argument("input", nargs="?", help="Path to PDF or text file")
@@ -154,13 +214,45 @@ EXAMPLES:
     parser.add_argument("--output", "-o", default="compiled_story.json", help="Output file name")
     parser.add_argument("--verbose", "-v", action="store_true", help="Enable verbose logging (writes to compiler_log.txt)")
     
+    # Checkpoint control arguments
+    checkpoint_group = parser.add_argument_group("Checkpoint Control")
+    checkpoint_group.add_argument(
+        "--resume", "-r",
+        action="store_true",
+        help="Resume from checkpoint if one exists for this source"
+    )
+    checkpoint_group.add_argument(
+        "--no-checkpoint",
+        action="store_true",
+        help="Disable checkpointing entirely (no save or resume)"
+    )
+    checkpoint_group.add_argument(
+        "--checkpoint-file",
+        metavar="FILE",
+        help="Resume from a specific checkpoint file (ignores source matching)"
+    )
+    
     args = parser.parse_args()
+    
+    # Validate checkpoint arguments
+    if args.resume and args.no_checkpoint:
+        parser.error("Cannot use --resume with --no-checkpoint")
+    if args.checkpoint_file and args.no_checkpoint:
+        parser.error("Cannot use --checkpoint-file with --no-checkpoint")
     
     if not args.input and not args.text:
         parser.print_help()
         return
     
-    success = asyncio.run(compile_story(args.input, args.text, args.output, args.verbose))
+    success = asyncio.run(compile_story(
+        input_path=args.input,
+        text=args.text,
+        output=args.output,
+        verbose=args.verbose,
+        resume=args.resume,
+        no_checkpoint=args.no_checkpoint,
+        checkpoint_file=args.checkpoint_file
+    ))
     sys.exit(0 if success else 1)
 
 

@@ -5,23 +5,28 @@ Handles API keys, database paths, and runtime settings.
 """
 
 import os
+import hashlib
 from dataclasses import dataclass, field
-from typing import Optional, Dict
+from typing import Optional, Dict, TYPE_CHECKING
 from pathlib import Path
+
+# Import BudgetConfig - use lazy import to avoid circular imports
+if TYPE_CHECKING:
+    from compiler.budget import BudgetConfig as BudgetConfigType
 
 
 # Default per-agent token budgets
 # Agents that produce larger outputs get higher limits
 DEFAULT_AGENT_TOKENS: Dict[str, int] = {
     "narrative_architect": 65536,  # Needs large output for full chapter structure
-    "relationship_mapper": 32768,  # Many relationships for big books
-    "entity_extractor": 8192,      # Per-chunk processing, smaller
-    "room_builder": 16384,         # Per-location, medium
-    "npc_spawner": 8192,           # Per-NPC, medium
-    "combat_designer": 8192,       # Per-enemy, smaller
-    "logic_scripter": 8192,        # Per-scene, smaller
-    "fixer": 8192,                 # Repair operations, smaller
-    "accuracy_verifier": 8192,     # Verification, smaller
+    "relationship_mapper": 65536,  # Many relationships for big books
+    "entity_extractor": 65536,      # Per-chunk processing, smaller
+    "room_builder": 65536,         # Per-location, medium
+    "npc_spawner": 65536,           # Per-NPC, medium
+    "combat_designer": 65536,       # Per-enemy, smaller
+    "logic_scripter": 65536,        # Per-scene, smaller
+    "fixer": 65536,                 # Repair operations, smaller
+    "accuracy_verifier": 65536,     # Verification, smaller
 }
 
 
@@ -95,21 +100,87 @@ class ValidationConfig:
 
 @dataclass
 class CheckpointConfig:
-    """Configuration for checkpointing and resume functionality."""
+    """Configuration for checkpointing and resume functionality.
+    
+    Checkpoints are now source-aware: each source file gets its own checkpoint
+    identified by a hash of the filename and content. Auto-resume is disabled
+    by default and requires explicit --resume flag.
+    """
     enabled: bool = True
     checkpoint_dir: Path = field(default_factory=lambda: Path("output/checkpoints"))
-    checkpoint_filename: str = "checkpoint.json"
-    auto_resume: bool = True  # Automatically resume from checkpoint if found
+    auto_resume: bool = False  # Disabled by default - requires explicit --resume flag
     save_after_phases: bool = True  # Save checkpoint after each major phase
+    
+    # Runtime fields (set by CLI, not config file)
+    explicit_resume: bool = False  # Set by --resume flag
+    explicit_checkpoint_file: Optional[Path] = None  # Set by --checkpoint-file flag
+    _source_hash: Optional[str] = field(default=None, repr=False)  # Computed from source
     
     def __post_init__(self):
         if self.enabled:
             self.checkpoint_dir.mkdir(parents=True, exist_ok=True)
     
+    @staticmethod
+    def generate_source_hash(source_filename: str, source_content: str) -> str:
+        """
+        Generate a unique hash for a source file.
+        
+        Uses filename + first 10KB of content to create a stable identifier.
+        This ensures:
+        - Same file always gets same hash
+        - Different editions/versions of same book get different hashes
+        - Hash is short enough for filenames (8 chars)
+        
+        Args:
+            source_filename: Name of the source file (e.g., "animal.pdf")
+            source_content: Full text content of the source
+            
+        Returns:
+            8-character hex hash string
+        """
+        # Use first 10KB of content to identify unique editions
+        content_sample = source_content[:10240] if source_content else ""
+        hash_input = f"{source_filename}:{content_sample}"
+        return hashlib.sha256(hash_input.encode('utf-8')).hexdigest()[:8]
+    
+    def set_source(self, source_filename: str, source_content: str) -> None:
+        """Set the source for checkpoint naming."""
+        self._source_hash = self.generate_source_hash(source_filename, source_content)
+    
+    @property
+    def source_hash(self) -> Optional[str]:
+        """Get the current source hash."""
+        return self._source_hash
+    
+    @property
+    def checkpoint_filename(self) -> str:
+        """Get the checkpoint filename for the current source."""
+        if self._source_hash:
+            return f"checkpoint_{self._source_hash}.json"
+        return "checkpoint.json"  # Fallback for backward compatibility
+    
     @property
     def checkpoint_path(self) -> Path:
-        """Get the full path to the checkpoint file."""
+        """Get the full path to the checkpoint file for current source."""
+        if self.explicit_checkpoint_file:
+            return self.explicit_checkpoint_file
         return self.checkpoint_dir / self.checkpoint_filename
+    
+    def should_resume(self) -> bool:
+        """Check if we should attempt to resume from checkpoint.
+        
+        Returns True if:
+        - explicit_resume flag is set (--resume)
+        - OR explicit_checkpoint_file is provided (--checkpoint-file)
+        - OR auto_resume is enabled (legacy behavior, disabled by default)
+        """
+        return self.explicit_resume or self.explicit_checkpoint_file is not None or self.auto_resume
+    
+    def list_checkpoints(self) -> list:
+        """List all checkpoint files in the checkpoint directory."""
+        if not self.checkpoint_dir.exists():
+            return []
+        return sorted(self.checkpoint_dir.glob("checkpoint_*.json"))
 
 
 @dataclass
@@ -124,6 +195,12 @@ class AccuracyConfig:
     max_verification_chunks: int = 10  # Max chunks to verify per entity
 
 
+def _default_budget_config():
+    """Lazy import to avoid circular dependency."""
+    from compiler.budget import BudgetConfig
+    return BudgetConfig()
+
+
 @dataclass
 class CompilerConfig:
     """Main configuration class for the compiler."""
@@ -133,6 +210,7 @@ class CompilerConfig:
     validation: ValidationConfig = field(default_factory=ValidationConfig)
     checkpoint: CheckpointConfig = field(default_factory=CheckpointConfig)
     accuracy: AccuracyConfig = field(default_factory=AccuracyConfig)
+    budget: 'BudgetConfigType' = field(default_factory=_default_budget_config)
     
     # Output settings
     output_path: Path = field(default_factory=lambda: Path("output"))
@@ -162,6 +240,20 @@ class CompilerConfig:
             config.debug = os.getenv("COMPILER_DEBUG").lower() == "true"
         if os.getenv("COMPILER_OUTPUT"):
             config.output_path = Path(os.getenv("COMPILER_OUTPUT"))
+        
+        # Budget configuration from environment
+        if os.getenv("COMPILER_MAX_COST"):
+            try:
+                config.budget.max_cost_usd = float(os.getenv("COMPILER_MAX_COST"))
+            except ValueError:
+                pass
+        if os.getenv("COMPILER_MAX_TOKENS"):
+            try:
+                config.budget.max_tokens_per_compilation = int(os.getenv("COMPILER_MAX_TOKENS"))
+            except ValueError:
+                pass
+        if os.getenv("COMPILER_ENFORCE_BUDGET"):
+            config.budget.enforce_limits = os.getenv("COMPILER_ENFORCE_BUDGET").lower() == "true"
             
         return config
 

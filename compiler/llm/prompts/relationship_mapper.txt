@@ -47,4 +47,12 @@ RULES:
 5. Identify guard/enemy relationships for combat encounters
 6. Note ownership for item distribution
 
+LANGUAGE REQUIREMENT:
+IMPORTANT: Generate ALL relationship descriptions and metadata in the SAME LANGUAGE as the source material.
+- If the source text is in French, descriptions must be in French.
+- If the source text is in Arabic, descriptions must be in Arabic.
+- If the source text is in English, descriptions must be in English.
+- Do NOT translate descriptions to English.
+- Ensure "game_impact" and "conditions" text matches the source language.
+
 OUTPUT ONLY VALID JSON. No additional text or explanation.

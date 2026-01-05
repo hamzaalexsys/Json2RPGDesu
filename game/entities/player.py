@@ -5,9 +5,13 @@ This module provides the Player class that extends BaseCharacter
 with player-specific functionality.
 """
 
-from typing import Dict, Any, Optional, List
+from typing import Dict, Any, Optional, List, TYPE_CHECKING
 from game.entities.base import BaseCharacter, CharacterStats
 from game.core.config import ConfigManager
+
+if TYPE_CHECKING:
+    from game.systems.inventory import Inventory
+    from game.systems.skills import SkillSet
 
 
 class Player(BaseCharacter):
@@ -16,14 +20,16 @@ class Player(BaseCharacter):
     
     Extends BaseCharacter with:
     - Configuration-based default stats
-    - Inventory system (future)
-    - Experience/leveling (future)
+    - Full inventory system with equipment
+    - Experience/leveling system
+    - Skill system
     - Player-specific actions
     
     Attributes:
         name: Player's name
         stats: Character statistics
-        inventory: Player's inventory (future)
+        inventory: Player's inventory
+        skills: Player's skill set
     """
     
     def __init__(self, name: str, stats: Optional[CharacterStats] = None):
@@ -55,14 +61,40 @@ class Player(BaseCharacter):
                 )
         
         super().__init__(name, stats)
-        self._inventory: List[Dict[str, Any]] = []
+        
+        # Initialize new inventory system
+        from game.systems.inventory import Inventory
+        self._inventory_system: Inventory = Inventory(max_slots=20, owner_name=name)
+        
+        # Legacy inventory for backward compatibility
+        self._legacy_inventory: List[Dict[str, Any]] = []
+        
+        # Experience and leveling
         self._experience: int = 0
         self._level: int = 1
+        
+        # Skill system (initialized lazily)
+        self._skills: Optional['SkillSet'] = None
     
     @property
-    def inventory(self) -> List[Dict[str, Any]]:
-        """Get player's inventory."""
-        return self._inventory.copy()
+    def inventory(self) -> 'Inventory':
+        """Get player's inventory system."""
+        return self._inventory_system
+    
+    @property
+    def legacy_inventory(self) -> List[Dict[str, Any]]:
+        """Get legacy inventory for backward compatibility."""
+        return self._legacy_inventory.copy()
+    
+    @property
+    def skills(self) -> Optional['SkillSet']:
+        """Get player's skill set."""
+        return self._skills
+    
+    @skills.setter
+    def skills(self, skill_set: 'SkillSet') -> None:
+        """Set player's skill set."""
+        self._skills = skill_set
     
     @property
     def experience(self) -> int:
@@ -73,6 +105,20 @@ class Player(BaseCharacter):
     def level(self) -> int:
         """Get player's level."""
         return self._level
+    
+    @property
+    def attack(self) -> int:
+        """Get total attack including equipment bonuses."""
+        base = self._stats.attack
+        equipment_bonus = self._inventory_system.equipment.get_total_attack_bonus()
+        return base + equipment_bonus
+    
+    @property
+    def defense(self) -> int:
+        """Get total defense including equipment bonuses."""
+        base = self._stats.defense
+        equipment_bonus = self._inventory_system.equipment.get_total_defense_bonus()
+        return base + equipment_bonus
     
     def add_experience(self, amount: int) -> bool:
         """
@@ -109,7 +155,9 @@ class Player(BaseCharacter):
     
     def add_item(self, item: Dict[str, Any]) -> bool:
         """
-        Add an item to the player's inventory.
+        Add an item to the player's inventory (legacy method).
+        
+        For new code, use inventory.add_item() with Item objects.
         
         Args:
             item: Item dictionary with at least 'name' key
@@ -119,12 +167,14 @@ class Player(BaseCharacter):
         """
         if 'name' not in item:
             return False
-        self._inventory.append(item)
+        self._legacy_inventory.append(item)
         return True
     
     def remove_item(self, item_name: str) -> Optional[Dict[str, Any]]:
         """
-        Remove an item from inventory by name.
+        Remove an item from legacy inventory by name.
+        
+        For new code, use inventory.remove_item() with item IDs.
         
         Args:
             item_name: Name of the item to remove
@@ -132,14 +182,14 @@ class Player(BaseCharacter):
         Returns:
             The removed item, or None if not found
         """
-        for i, item in enumerate(self._inventory):
+        for i, item in enumerate(self._legacy_inventory):
             if item.get('name') == item_name:
-                return self._inventory.pop(i)
+                return self._legacy_inventory.pop(i)
         return None
     
     def has_item(self, item_name: str) -> bool:
         """
-        Check if player has an item.
+        Check if player has an item (checks both systems).
         
         Args:
             item_name: Name of the item to check
@@ -147,7 +197,14 @@ class Player(BaseCharacter):
         Returns:
             True if item is in inventory
         """
-        return any(item.get('name') == item_name for item in self._inventory)
+        # Check legacy inventory
+        if any(item.get('name') == item_name for item in self._legacy_inventory):
+            return True
+        # Check new inventory system by name
+        for slot in self._inventory_system.get_all_items():
+            if slot.item.name == item_name:
+                return True
+        return False
     
     def heal(self, amount: int) -> int:
         """
@@ -237,9 +294,11 @@ class Player(BaseCharacter):
             'speed': self._stats.speed,
             'is_alive': self.is_alive,
             'status_effects': self.status_effects,
-            'inventory': self._inventory.copy(),
+            'legacy_inventory': self._legacy_inventory.copy(),
+            'inventory': self._inventory_system.to_dict(),
             'experience': self._experience,
-            'level': self._level
+            'level': self._level,
+            'skills': self._skills.to_dict() if self._skills else None
         }
     
     @classmethod
@@ -263,9 +322,19 @@ class Player(BaseCharacter):
         
         player = cls(data.get('name', 'Unknown'), stats)
         player._is_alive = data.get('is_alive', True)
-        player._inventory = data.get('inventory', [])
+        player._legacy_inventory = data.get('legacy_inventory', data.get('inventory', []))
         player._experience = data.get('experience', 0)
         player._level = data.get('level', 1)
+        
+        # Restore new inventory system if present
+        if 'inventory' in data and isinstance(data['inventory'], dict):
+            from game.systems.inventory import Inventory
+            player._inventory_system = Inventory.from_dict(data['inventory'])
+        
+        # Restore skills if present
+        if data.get('skills'):
+            from game.systems.skills import SkillSet
+            player._skills = SkillSet.from_dict(data['skills'])
         
         return player
 

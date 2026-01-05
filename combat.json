@@ -1,0 +1,1727 @@
+{
+    "config": {
+        "title": "The Shadow's Edge - Combat showcase",
+        "author": "Json2RPGDesu Demo",
+        "version": "1.0.0",
+        "setting": "Dark Fantasy",
+        "total_chapters": 3,
+        "colors": {
+            "dialogue": "cyan",
+            "combat": "red",
+            "choices": "green",
+            "effects": "yellow",
+            "system": "white",
+            "error": "red",
+            "success": "green",
+            "spooky": "magenta",
+            "treasure": "yellow"
+        },
+        "items": [
+            {
+                "id": "health_potion_small",
+                "name": "Minor Health Potion",
+                "description": "Restores 25 HP",
+                "item_type": "consumable",
+                "rarity": "common",
+                "consumable": true,
+                "stackable": true,
+                "max_stack": 99,
+                "value": 15,
+                "effect": {
+                    "heal": 25
+                },
+                "equip_slot": "none"
+            },
+            {
+                "id": "health_potion_large",
+                "name": "Greater Health Potion",
+                "description": "Restores 75 HP",
+                "item_type": "consumable",
+                "rarity": "uncommon",
+                "consumable": true,
+                "stackable": true,
+                "max_stack": 50,
+                "value": 50,
+                "effect": {
+                    "heal": 75
+                },
+                "equip_slot": "none"
+            },
+            {
+                "id": "iron_sword",
+                "name": "Iron Sword",
+                "description": "A sturdy iron blade that grants +5 attack",
+                "item_type": "weapon",
+                "rarity": "common",
+                "attack_bonus": 5,
+                "value": 100,
+                "equip_slot": "weapon",
+                "consumable": false
+            },
+            {
+                "id": "steel_blade",
+                "name": "Steel Blade",
+                "description": "A well-crafted steel sword granting +10 attack",
+                "item_type": "weapon",
+                "rarity": "uncommon",
+                "attack_bonus": 10,
+                "value": 250,
+                "equip_slot": "weapon",
+                "consumable": false
+            },
+            {
+                "id": "leather_vest",
+                "name": "Leather Vest",
+                "description": "Basic leather armor granting +3 defense",
+                "item_type": "armor",
+                "rarity": "common",
+                "defense_bonus": 3,
+                "value": 75,
+                "equip_slot": "armor",
+                "consumable": false
+            },
+            {
+                "id": "chainmail",
+                "name": "Chainmail",
+                "description": "Heavy interlocked rings granting +7 defense",
+                "item_type": "armor",
+                "rarity": "uncommon",
+                "defense_bonus": 7,
+                "value": 200,
+                "equip_slot": "armor",
+                "consumable": false
+            },
+            {
+                "id": "strength_ring",
+                "name": "Ring of Strength",
+                "description": "A silver ring that boosts physical power",
+                "item_type": "accessory",
+                "rarity": "rare",
+                "attack_bonus": 3,
+                "defense_bonus": 2,
+                "value": 150,
+                "equip_slot": "accessory",
+                "consumable": false
+            },
+            {
+                "id": "antidote",
+                "name": "Antidote",
+                "description": "Cures poison status",
+                "item_type": "consumable",
+                "rarity": "common",
+                "consumable": true,
+                "stackable": true,
+                "max_stack": 20,
+                "value": 10,
+                "effect": {
+                    "remove_status": "poison"
+                },
+                "equip_slot": "none"
+            },
+            {
+                "id": "attack_elixir",
+                "name": "Attack Elixir",
+                "description": "Boosts attack by 5 for 3 turns",
+                "item_type": "consumable",
+                "rarity": "uncommon",
+                "consumable": true,
+                "stackable": true,
+                "max_stack": 10,
+                "value": 40,
+                "effect": {
+                    "buff_attack": 5,
+                    "buff_duration": 3
+                },
+                "equip_slot": "none"
+            },
+            {
+                "id": "guardian_key",
+                "name": "Guardian's Key",
+                "description": "A mysterious ancient key",
+                "item_type": "key",
+                "rarity": "rare",
+                "consumable": false,
+                "value": 0,
+                "equip_slot": "none"
+            },
+            {
+                "id": "mana_crystal",
+                "name": "Mana Crystal",
+                "description": "A crystallized source of magical energy",
+                "item_type": "misc",
+                "rarity": "rare",
+                "consumable": false,
+                "value": 100,
+                "equip_slot": "none"
+            }
+        ],
+        "skills": [
+            {
+                "id": "power_strike",
+                "name": "Power Strike",
+                "description": "A powerful attack dealing 150% damage",
+                "skill_type": "active",
+                "category": "combat",
+                "cooldown": 2,
+                "damage_multiplier": 1.5,
+                "required_level": 1
+            },
+            {
+                "id": "shield_bash",
+                "name": "Shield Bash",
+                "description": "Smash enemy with shield for 120% damage and gain临时 defense",
+                "skill_type": "active",
+                "category": "defense",
+                "cooldown": 3,
+                "damage_multiplier": 1.2,
+                "buff_defense": 3,
+                "buff_duration": 2,
+                "required_level": 2
+            },
+            {
+                "id": "first_aid",
+                "name": "First Aid",
+                "description": "Heal yourself for 30 HP",
+                "skill_type": "active",
+                "category": "support",
+                "cooldown": 3,
+                "heal": 30,
+                "required_level": 1
+            },
+            {
+                "id": "berserker_rage",
+                "name": "Berserker's Rage",
+                "description": "Ultimate: Double damage for next 2 attacks but take 15 damage",
+                "skill_type": "ultimate",
+                "category": "combat",
+                "cooldown": 5,
+                "damage_multiplier": 2.0,
+                "heal": -15,
+                "required_level": 3,
+                "prerequisite_skills": ["power_strike"]
+            },
+            {
+                "id": "iron_will",
+                "name": "Iron Will",
+                "description": "Passive: +5 defense permanently",
+                "skill_type": "passive",
+                "category": "defense",
+                "passive_bonus": {
+                    "defense_bonus": 5
+                },
+                "required_level": 2
+            },
+            {
+                "id": "evasion_technique",
+                "name": "Evasion Technique",
+                "description": "Passive: +10% dodge chance",
+                "skill_type": "passive",
+                "category": "defense",
+                "passive_bonus": {
+                    "dodge_chance": 0.10
+                },
+                "required_level": 3
+            },
+            {
+                "id": "critical_eye",
+                "name": "Critical Eye",
+                "description": "Passive: +15% critical hit chance",
+                "skill_type": "passive",
+                "category": "combat",
+                "passive_bonus": {
+                    "critical_chance": 0.15
+                },
+                "required_level": 2
+            }
+        ],
+        "achievements": [
+            {
+                "id": "first_victory",
+                "name": "First Victory",
+                "description": "Win your first combat encounter",
+                "category": "combat",
+                "icon": "⚔️",
+                "condition_stat": "combats_won",
+                "condition_value": 1,
+                "reward_xp": 25
+            },
+            {
+                "id": "monster_slayer",
+                "name": "Monster Slayer",
+                "description": "Defeat 5 enemies",
+                "category": "combat",
+                "icon": "🐉",
+                "condition_stat": "enemies_defeated",
+                "condition_value": 5,
+                "reward_xp": 100,
+                "reward_item_ids": ["strength_ring"]
+            },
+            {
+                "id": "treasure_hunter",
+                "name": "Treasure Hunter",
+                "description": "Acquire 3 different items",
+                "category": "collection",
+                "icon": "💎",
+                "condition_stat": "unique_items_acquired",
+                "condition_value": 3,
+                "reward_xp": 50
+            },
+            {
+                "id": "skill_master",
+                "name": "Skill Master",
+                "description": "Learn 3 different skills",
+                "category": "challenge",
+                "icon": "🔮",
+                "condition_stat": "skills_learned",
+                "condition_value": 3,
+                "reward_xp": 75,
+                "reward_skill_points": 2
+            },
+            {
+                "id": "boss_killer",
+                "name": "Boss Killer",
+                "description": "Defeat a boss enemy",
+                "category": "combat",
+                "icon": "👑",
+                "condition_stat": "bosses_defeated",
+                "condition_value": 1,
+                "reward_xp": 150,
+                "reward_item_ids": ["steel_blade"]
+            },
+            {
+                "id": "chapter_complete",
+                "name": "Chapter Complete",
+                "description": "Complete a chapter",
+                "category": "story",
+                "icon": "📖",
+                "condition_stat": "chapters_completed",
+                "condition_value": 1,
+                "reward_xp": 200
+            }
+        ],
+        "encounters": [
+            {
+                "id": "forest_wolf_encounter",
+                "name": "Wolf Pack",
+                "encounter_type": "combat",
+                "description": "A wild wolf emerges from the forest shadows",
+                "area_types": ["forest", "wilderness"],
+                "enemy_templates": ["Forest Wolf"],
+                "min_chapter": 1,
+                "weight": 1.5
+            },
+            {
+                "id": "camp_goblin_encounter",
+                "name": "Goblin Scout",
+                "encounter_type": "combat",
+                "description": "A goblin scout spots you and attacks!",
+                "area_types": ["forest", "cave"],
+                "enemy_templates": ["Goblin Scout"],
+                "min_chapter": 1,
+                "weight": 1.3
+            },
+            {
+                "id": "treasure_cache_encounter",
+                "name": "Hidden Cache",
+                "encounter_type": "treasure",
+                "description": "You discover a hidden cache of supplies!",
+                "area_types": ["dungeon", "cave", "forest"],
+                "min_chapter": 1,
+                "weight": 0.8
+            },
+            {
+                "id": "poison_trap_encounter",
+                "name": "Poison Trap",
+                "encounter_type": "trap",
+                "description": "Poisonous gas fills the area!",
+                "area_types": ["dungeon", "cave"],
+                "min_chapter": 1,
+                "weight": 0.5
+            },
+            {
+                "id": "skeleton_warrior_encounter",
+                "name": "Skeleton Warrior",
+                "encounter_type": "combat",
+                "description": "An undead warrior rises from the ground!",
+                "area_types": ["dungeon", "cave"],
+                "enemy_templates": ["Skeleton Warrior"],
+                "min_chapter": 2,
+                "weight": 1.2
+            },
+            {
+                "id": "rest_spot_encounter",
+                "name": "Safe Rest Spot",
+                "encounter_type": "rest",
+                "description": "A peaceful place to recover your strength",
+                "area_types": ["forest", "wilderness", "dungeon"],
+                "min_chapter": 1,
+                "weight": 0.6
+            }
+        ],
+        "narrative_paths": [
+            {
+                "path_id": "main_path",
+                "name": "Hero's Journey",
+                "description": "The main story path",
+                "path_type": "main",
+                "themes": ["adventure", "combat", "heroism"],
+                "entry_scene": "start"
+            }
+        ],
+        "endings": [
+            {
+                "ending_id": "victory",
+                "name": "Triumphant Victory",
+                "description": "You conquered all challenges!",
+                "ending_type": "good",
+                "epilogue": "Your legend spreads across the land. You have become a true master of combat and adventure.",
+                "final_scene": "end_victory"
+            },
+            {
+                "ending_id": "defeat",
+                "name": "Humbled Defeat",
+                "description": "The forces proved too strong",
+                "ending_type": "bad",
+                "epilogue": "Though you fell, your journey wasn't in vain. Others will learn from your example.",
+                "final_scene": "end_defeat"
+            }
+        ]
+    },
+    "start": {
+        "title": "The Beginning",
+        "description": {
+            "text": "You stand at the edge of the Shadow Woods, a新手 adventurer ready to prove your worth. The forest ahead is rumored to hold treasures, but also great dangers. An old village elder's words echo in your mind: 'True strength comes not just from weapons, but from courage and wisdom.'\n\nYou check your equipment:\n- A basic iron sword (Attack +5)\n- Simple leather clothing (Defense +0)\n- One small health potion\n\nThe path splits before you. To the left, a well-traveled road winds through safer territory. To the right, a darker path leads directly into the mysterious forest...",
+            "color": "dialogue"
+        },
+        "chapter": "Prologue: The Calling",
+        "area_type": "forest",
+        "transition_type": "fade",
+        "encounter_chance": 0.2,
+        "available_items": ["health_potion_small"],
+        "choices": [
+            {
+                "text": "Take the safer road and train yourself",
+                "next_scene": "training_ground",
+                "effect": {
+                    "buff_attack": 2,
+                    "heal": 10
+                }
+            },
+            {
+                "text": "Brave the dark forest path directly",
+                "next_scene": "forest_entrance",
+                "effect": {
+                    "buff_defense": 2
+                }
+            }
+        ]
+    },
+    "training_ground": {
+        "title": "Training Ground",
+        "description": {
+            "text": "You find an abandoned training ground with practice dummies and weapon racks. Several beginner trainees are practicing basic combat forms.\n\nAn aged instructor approaches you. 'Ah, a new adventurer seeking to improve? I can teach you the fundamentals of combat for free. Proper training will save your life in the woods.'\n\nThe instructor offers to teach you your first skill.",
+            "color": "dialogue"
+        },
+        "transition_type": "slide",
+        "chapter": "Chapter 1: Foundations",
+        "area_type": "town",
+        "completes_objective": "learn_first_skill",
+        "choices": [
+            {
+                "text": "Learn Power Strike (Combat skill - 150% damage)",
+                "next_scene": "learned_power_strike",
+                "effect": {
+                    "buff_attack": 2
+                }
+            },
+            {
+                "text": "Learn First Aid (Support skill - Heal 30 HP)",
+                "next_scene": "learned_first_aid",
+                "effect": {
+                    "heal": 15
+                }
+            },
+            {
+                "text": "Decline training and head to the forest",
+                "next_scene": "forest_entrance"
+            }
+        ]
+    },
+    "learned_power_strike": {
+        "title": "New Skill Learned!",
+        "description": {
+            "text": "The instructor nods approvingly. 'Power Strike is excellent for breaking through enemy defenses. Remember: timing is everything. Strike when they least expect it!'\n\nSKILL ACQUIRED: Power Strike\n- Active combat skill\n- Deals 150% damage\n- Cooldown: 2 turns\n\nYou feel more confident as you practice the technique several times. The forest awaits your newfound skill.",
+            "color": "success"
+        },
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "Head to the forest with your new skill",
+                "next_scene": "forest_entrance"
+            }
+        ]
+    },
+    "learned_first_aid": {
+        "title": "Skill Learned!",
+        "description": {
+            "text": "The instructor smiles. 'A wise choice. In the wilds, survival is as important as victory. First Aid can and does save lives. Never underestimate the power of healing!'\n\nSKILL ACQUIRED: First Aid\n- Active support skill\n- Heals 30 HP\n- Cooldown: 3 turns\n\nYou practice applying bandages and herbal poultices until it becomes second nature.",
+            "color": "success"
+        },
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "Enter the forest prepared",
+                "next_scene": "forest_entrance"
+            }
+        ]
+    },
+    "forest_entrance": {
+        "title": "Forest Entrance",
+        "description": {
+            "text": "The forest looms ahead, ancient trees blocking out most sunlight. The air is thick with the smell of damp earth and wild vegetation. Twisted roots and overgrown bushes make travel difficult.\n\nStrange sounds drift through the trees - howling, rustling, and the occasional distant scream. Something stirs in the shadows ahead...",
+            "color": "spooky"
+        },
+        "chapter": "Chapter 1: Into the Shadows",
+        "area_type": "forest",
+        "transition_type": "none",
+        "encounter_chance": 0.3,
+        "choices": [
+            {
+                "text": "Proceed cautiously through the forest",
+                "next_scene": "forest_path",
+                "effect": {
+                    "buff_defense": 1
+                }
+            },
+            {
+                "text": "Search for supplies before continuing",
+                "next_scene": "forest_supply_search"
+            },
+            {
+                "text": "Use your skill to light a torch for better visibility",
+                "next_scene": "torch_lit",
+                "effect": {
+                    "buff_attack": 1
+                }
+            }
+        ]
+    },
+    "forest_supply_search": {
+        "title": "Forest Supplies",
+        "description": {
+            "text": "You carefully search through the underbrush. After a few minutes, you discover an abandoned campsite. The previous inhabitants must have fled in a hurry.\n\nIn the remains, you find:\n- A chest containing a Greater Health Potion\n- An old Steel Blade still in good condition\n- A leather vest with reinforced stitching\n\nThese items will certainly help in your journey!",
+            "color": "treasure"
+        },
+        "area_type": "forest",
+        "available_items": ["health_potion_large", "steel_blade", "leather_vest"],
+        "transition_type": "slide",
+        "choices": [
+            {
+                "text": "Take the Greater Health Potion (+75 HP heal)",
+                "next_scene": "looted_potion",
+                "effect": {
+                    "heal": 20
+                }
+            },
+            {
+                "text": "Equip the Steel Blade (+10 attack)",
+                "next_scene": "looted_sword",
+                "effect": {
+                    "buff_attack": 10
+                }
+            },
+            {
+                "text": "Equip the Leather Vest (+3 defense)",
+                "next_scene": "looted_armor",
+                "effect": {
+                    "buff_defense": 3
+                }
+            },
+            {
+                "text": "Take all and continue",
+                "next_scene": "looted_all",
+                "effect": {
+                    "heal": 20,
+                    "buff_attack": 10,
+                    "buff_defense": 3
+                }
+            }
+        ]
+    },
+    "looted_potion": {
+        "title": "Item Acquired!",
+        "description": {
+            "text": "You carefully stow the Greater Health Potion in your inventory. The red liquid glows with healing energy. This powerful restorative could save your life in dire situations.",
+            "color": "success"
+        },
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "Continue exploring the campsite",
+                "next_scene": "forest_supply_search"
+            },
+            {
+                "text": "Head deeper into the forest",
+                "next_scene": "forest_path"
+            }
+        ]
+    },
+    "looted_sword": {
+        "title": "New Equipment!",
+        "description": {
+            "text": "You equip the Steel Blade, feeling its perfect balance and keen edge. Your attacks will now deal significantly more damage. The sword hums with potential energy.",
+            "color": "success"
+        },
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "Search for more items",
+                "next_scene": "forest_supply_search"
+            },
+            {
+                "text": "Venture into the forest depths",
+                "next_scene": "forest_path"
+            }
+        ]
+    },
+    "looted_armor": {
+        "title": "Equipped Armor",
+        "description": {
+            "text": "You don the reinforced Leather Vest. It's slightly worn but still provides solid protection. You feel significantly more protected now.",
+            "color": "success"
+        },
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "Keep searching",
+                "next_scene": "forest_supply_search"
+            },
+            {
+                "text": "Move forward",
+                "next_scene": "forest_path"
+            }
+        ]
+    },
+    "looted_all": {
+        "title": "Fully Looting",
+        "description": {
+            "text": "You quickly gather all the valuable items from the campsite. Your inventory is now well-stocked with a Greater Health Potion, a Steel Blade, and a Leather Vest. You feel ready for whatever the forest throws at you!",
+            "color": "treasure"
+        },
+        "transition_type": "slide",
+        "choices": [
+            {
+                "text": "Enter the forest with confidence",
+                "next_scene": "forest_path"
+            }
+        ]
+    },
+    "torch_lit": {
+        "title": "Torch Lit",
+        "description": {
+            "text": "Using a bit of flint found in your pack, you ignite dry branches to create a torch. The flickering flame illuminates the path ahead, revealing details that were hidden in shadow. However, the light might also attract unwanted attention...",
+            "color": "dialogue"
+        },
+        "transition_type": "fade",
+        "encounter_chance": 0.4,
+        "choices": [
+            {
+                "text": "Proceed with torch held high",
+                "next_scene": "forest_path"
+            },
+            {
+                "text": "Douse the torch once past the dark area",
+                "next_scene": "forest_path",
+                "effect": {
+                    "buff_defense": 2
+                }
+            }
+        ]
+    },
+    "forest_path": {
+        "title": "Deep in the Forest",
+        "description": {
+            "text": "You venture deeper into the Shadow Woods. The trees here are impossibly tall, their canopy blocking all sunlight. Strange luminescent fungi glow in the crevices of ancient bark.\n\nSuddenly, a low growl echoes through the clearing. A pair of glowing eyes appears in the darkness ahead. A massive wolf steps into the dim light, hackles raised, teeth bared.",
+            "color": "combat"
+        },
+        "chapter": "Chapter 1: First Blood",
+        "area_type": "forest",
+        "transition_type": "fade",
+        "encounter_chance": 0.25,
+        "choices": [
+            {
+                "text": "Fight the Forest Wolf!",
+                "combat": {
+                    "name": "Forest Wolf",
+                    "health": 40,
+                    "attack": 12,
+                    "defense": 5,
+                    "color": "red",
+                    "behavior": "aggressive",
+                    "enemy_type": "normal",
+                    "experience_reward": 25,
+                    "gold_reward": 15,
+                    "loot_table": ["health_potion_small"],
+                    "flee_allowed": true,
+                    "tier": "easy"
+                },
+                "success": "wolf_defeated",
+                "failure": "wolf_defeat"
+            },
+            {
+                "text": "Try to intimidate the wolf",
+                "next_scene": "intimidation_attempt",
+                "effect": {
+                    "buff_attack": 3
+                }
+            },
+            {
+                "text": "Use your First Aid skill before combat",
+                "next_scene": "heal_before_fight",
+                "effect": {
+                    "heal": 30
+                }
+            }
+        ]
+    },
+    "intimidation_attempt": {
+        "title": "Intimidating the Wolf",
+        "description": {
+            "text": "You stand tall, brandishing your weapon and letting out a fierce battle cry. The wolf's eyes narrow as it weighs the threat you pose.\n\nFor a moment, it seems to hesitate... but then it snarls and attacks! Your attempt failed, but your aggressive posture has boosted your confidence!",
+            "color": "combat"
+        },
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "Fight the provoked wolf!",
+                "combat": {
+                    "name": "Forest Wolf",
+                    "health": 40,
+                    "attack": 12,
+                    "defense": 5,
+                    "color": "red",
+                    "behavior": "berserker",
+                    "enemy_type": "normal",
+                    "experience_reward": 35,
+                    "gold_reward": 15,
+                    "flee_allowed": true,
+                    "tier": "easy"
+                },
+                "success": "wolf_defeated",
+                "failure": "wolf_defeat"
+            }
+        ]
+    },
+    "heal_before_fight": {
+        "title": "Healing Applied",
+        "description": {
+            "text": "You quickly apply your First Aid skill, bandaging any minor wounds and strengthening yourself. The wolf watches you charge up for the fight.\n\nHEALED: 30 HP recovered\nSKILL ACTIVE: First Aid (now on cooldown)",
+            "color": "success"
+        },
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "Engage with full health!",
+                "combat": {
+                    "name": "Forest Wolf",
+                    "health": 40,
+                    "attack": 12,
+                    "defense": 5,
+                    "color": "red",
+                    "behavior": "aggressive",
+                    "enemy_type": "normal",
+                    "experience_reward": 25,
+                    "gold_reward": 15,
+                    "loot_table": ["health_potion_small"],
+                    "flee_allowed": true,
+                    "tier": "easy"
+                },
+                "success": "wolf_defeated",
+                "failure": "wolf_defeat"
+            }
+        ]
+    },
+    "wolf_defeated": {
+        "title": "Victory!",
+        "description": {
+            "text": "With one final strike, the Forest Wolf collapses. You've won your first battle! The creature breathes heavily as it succumbs to its wounds.\n\nCOMBAT REWARDS:\n- Experience: +25\n- Gold: +15\n- Item: Health Potion Small (+1)\n\nACHIEVEMENT UNLOCKED: First Victory!\n\nYou feel stronger for the experience. The forest seems less intimidating now. In the wolf's fur, you find an old key half-buried - perhaps it belongs to something important deeper in the woods.",
+            "color": "success"
+        },
+        "area_type": "forest",
+        "available_items": ["health_potion_small", "guardian_key"],
+        "transition_type": "slide",
+        "completes_objective": "first_combat",
+        "choices": [
+            {
+                "text": "Search the wolf and take the treasures",
+                "next_scene": "wolf_loot_collected",
+                "effect": {
+                    "buff_attack": 2,
+                    "buff_defense": 1
+                }
+            },
+            {
+                "text": "Travel to the ancient ruins reported by villagers",
+                "next_scene": "dungeon_entrance",
+                "effect": {
+                    "gold": 15
+                }
+            }
+        ]
+    },
+    "wolf_loot_collected": {
+        "title": "Loot Collected",
+        "description": {
+            "text": "You gather the rewards from your victory. The Guardian's Key pulses with mysterious energy - it must belong to something important. Stories speak of an ancient vault sealed by beast guardians, accessible only to those who earn the key through combat.\n\nThe wolf's defeat has earned you respect among the forest spirits. Others of its kind may now think twice before challenging you.",
+            "color": "treasure"
+        },
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "Head toward the ancient dungeon",
+                "next_scene": "dungeon_entrance"
+            },
+            {
+                "text": "Explore the forest more before leaving",
+                "next_scene": "forest_crossroads"
+            }
+        ]
+    },
+    "wolf_defeat": {
+        "title": "Defeat!",
+        "description": {
+            "text": "The Forest Wolf proves too strong. You fall to the ground, vision blurring as the wolf stands over you, breath hot on your face. The darkness encroaches as you drift toward unconsciousness...\n\nWHAT COULD YOU HAVE DONE DIFFERENTLY?\n- Use skills like Power Strike when available\n- Equip better items from abandoned locations\n- Use healing items before entering combat\n- Consider fleeing if outmatched\n\nYour journey ends here, but the lesson learned will prepare you for retry.",
+            "color": "spooky"
+        },
+        "chapter": "Game Over",
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "Retry the adventure",
+                "next_scene": "start"
+            }
+        ]
+    },
+    "forest_crossroads": {
+        "title": "Forest Crossroads",
+        "description": {
+            "text": "Your exploration leads you to a crossroads deep in the forest. Ancient markers point to several locations:\n\nNORTH: The Ancient Dungeon - home to legendary treasures\nEAST: The Poisoned Stream - dangerous but rich in resources\nWEST: The Abandoned Village - previous hunters settled here\nSOUTH: The Way Back - return to the village to rest\n\nThe Urges of adventure call to you, pushing you forward despite the risks.",
+            "color": "dialogue"
+        },
+        "area_type": "forest",
+        "encounter_chance": 0.35,
+        "transition_type": "chapter",
+        "choices": [
+            {
+                "text": "North: Challenge the Ancient Dungeon",
+                "next_scene": "dungeon_entrance",
+                "effect": {
+                    "buff_defense": 3
+                }
+            },
+            {
+                "text": "East: Brave the Poisoned Stream",
+                "next_scene": "poison_stream",
+                "effect": {
+                    "damage": 5,
+                    "apply_status": "poison"
+                }
+            },
+            {
+                "text": "West: Scavenge the Abandoned Village",
+                "next_scene": "abandoned_village"
+            },
+            {
+                "text": "South: Return to village to rest and heal",
+                "next_scene": "village_rest",
+                "effect": {
+                    "heal": 50
+                }
+            }
+        ]
+    },
+    "dungeon_entrance": {
+        "title": "Ancient Dungeon Entrance",
+        "description": {
+            "text": "Before you looms the entrance to the Ancient Dungeon - a crumbling stone archway surrounded by strange glowing runes. Cold air flows from within, carrying the smell of ancient dust and... something else.\n\nA skeletal hand reaches from the darkness, and a faceless undead warrior materializes!\n\nMINI-BOSS LEVEL APPROACHING\nThis undead warrior guards the dungeon entrance. Defeat it to proceed inside.",
+            "color": "combat"
+        },
+        "chapter": "Chapter 2: The Vault",
+        "area_type": "dungeon",
+        "transition_type": "fade",
+        "encounter_chance": 0.5,
+        "choices": [
+            {
+                "text": "Fight the Skeleton Warrior!",
+                "combat": {
+                    "name": "Skeleton Warrior",
+                    "health": 60,
+                    "attack": 18,
+                    "defense": 10,
+                    "color": "red",
+                    "behavior": "tactical",
+                    "enemy_type": "boss",
+                    "experience_reward": 50,
+                    "gold_reward": 30,
+                    "loot_table": ["mana_crystal", "chainmail"],
+                    "flee_allowed": false,
+                    "tier": "medium"
+                },
+                "success": "arch_guardian_defeated",
+                "failure": "dungeon_defeat"
+            },
+            {
+                "text": "Use all your items to prepare for battle",
+                "next_scene": "prepared_for_boss",
+                "effect": {
+                    "buff_attack": 8,
+                    "heal": 40,
+                    "buff_defense": 5
+                }
+            }
+        ]
+    },
+    "prepared_for_boss": {
+        "title": "Battle Prepared",
+        "description": {
+            "text": "You drink an elixir, heal yourself fully, and steel your resolve. The Skeleton Warrior seems less threatening now as you channel your power into your weapon.\n\nPREPARATION COMPLETE:\n- All buffs applied\n- Health maximized\n- Ready for the boss battle!",
+            "color": "success"
+        },
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "Engage the Skeleton Warrior at peak strength!",
+                "combat": {
+                    "name": "Skeleton Warrior",
+                    "health": 60,
+                    "attack": 18,
+                    "defense": 10,
+                    "color": "red",
+                    "behavior": "boss",
+                    "enemy_type": "boss",
+                    "experience_reward": 50,
+                    "gold_reward": 30,
+                    "loot_table": ["mana_crystal", "chainmail"],
+                    "flee_allowed": false,
+                    "tier": "medium"
+                },
+                "success": "arch_guardian_defeated",
+                "failure": "dungeon_defeat"
+            }
+        ]
+    },
+    "arch_guardian_defeated": {
+        "title": "Guardian Defeated!",
+        "description": {
+            "text": "The Skeleton Warrior shatters into bones as your final blow crushes its skull. The glowing runes on the entrance flash briefly, then fade.\n\nBOSS REWARDS:\n- Experience: +50\n- Gold: +30\n- Items: Mana Crystal, Chainmail\n\nACHIEVEMENT UNLOCKED: Boss Killer!\nACHIEVEMENT UNLOCKED: Chapter Complete!\n\nThe dungeon entrance is now open. Ancient treasures await within! The Mana Crystal pulses with magical energy, and the Chainmail offers superior protection.",
+            "color": "success"
+        },
+        "area_type": "dungeon",
+        "available_items": ["mana_crystal", "chainmail"],
+        "transition_type": "slide",
+        "completes_objective": "defeat_first_boss",
+        "choices": [
+            {
+                "text": "Enter the dungeon vault",
+                "next_scene": "dungeon_vault",
+                "effect": {
+                    "buff_attack": 5,
+                    "buff_defense": 7
+                }
+            },
+            {
+                "text": "Return to village and share the news",
+                "next_scene": "victory_return_village"
+            }
+        ]
+    },
+    "dungeon_defeat": {
+        "title": "Dungeon Defeat",
+        "description": {
+            "text": "The Skeleton Warrior proves too powerful. As you fall before the dungeon entrance, you catch a glimpse of the treasures within - golden light flickering on ancient statues, piles of gems glittering in the darkness.\n\nSo close... yet so far. The dungeon remains sealed to those who cannot prove their strength in battle.",
+            "color": "spooky"
+        },
+        "chapter": "Game Over",
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "Retry the dungeon challenge",
+                "next_scene": "start"
+            }
+        ]
+    },
+    "dungeon_vault": {
+        "title": "The Vault of Elders",
+        "description": {
+            "text": "You step into the Ancient Dungeon's inner chamber. The walls are lined with intricate carvings telling stories of heroes from ages past. In the center rests an ancient chest, its lock glimmering with the same energy as the Guardian's Key you found.\n\nAround the chest, ghostly figures materialize - spirits of previous guardians who continue to protect this place even in death!",
+            "color": "spooky"
+        },
+        "chapter": "Chapter 3: The Final Test",
+        "area_type": "dungeon",
+        "transition_type": "slide",
+        "encounter_chance": 0.6,
+        "choices": [
+            {
+                "text": "Use the Guardian's Key on the ancient chest",
+                "next_scene": "unlock_treasure_chest"
+            },
+            {
+                "text": "Commune with the guardian spirits",
+                "next_scene": "spirit_communion",
+                "effect": {
+                    "heal": 30,
+                    "buff_attack": 5,
+                    "buff_defense": 5
+                }
+            },
+            {
+                "text": "Prepare for the final confrontation",
+                "next_scene": "final_preparation",
+                "effect": {
+                    "buff_attack": 10,
+                    "buff_defense": 10,
+                    "heal": 50
+                }
+            }
+        ]
+    },
+    "unlock_treasure_chest": {
+        "title": "Unlocking the Chest",
+        "description": {
+            "text": "The Guardian's Key clicks into the lock, and the ancient chest swings open. Inside, you discover:\n\n✦ LEGENDARY TREASURE APPEARED ✦\n- Ancient Hero's Sword (+20 Attack)\n- Shield of the Ancients (+15 Defense)\n- Master Skill Scroll: Berserker's Rage\n- Eternal Glory Token\n\nAs the chest opens, the guardian spirits release a collective sigh - you have proven worthy of their legacy.",
+            "color": "treasure"
+        },
+        "transition_type": "slide",
+        "choices": [
+            {
+                "text": "Take all the legendary treasures",
+                "next_scene": "final_preparation",
+                "effect": {
+                    "buff_attack": 35,
+                    "buff_defense": 22,
+                    "heal": 100
+                }
+            }
+        ]
+    },
+    "spirit_communion": {
+        "title": "Spirit Communion",
+        "description": {
+            "text": "You close your eyes and extend your senses. The spirits of ancient guardians surround you, their whispers imparting wisdom from centuries of combat experience.\n\nSPIRIT BLESSINGS RECEIVED:\n- +30 HP (Spirit Healed)\n- +5 Attack (Ancient Combat Knowledge)\n- +5 Defense (Phantom Protection)\n\nThe spirits nod in approval before fading back into the walls. Their blessing will aid you in the final challenge ahead.",
+            "color": "success"
+        },
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "Face the final challenge with spirit blessings",
+                "next_scene": "final_boss_approach"
+            }
+        ]
+    },
+    "final_preparation": {
+        "title": "Final Preparation",
+        "description": {
+            "text": "You stand at the edge of the inner sanctum, fully equipped and blessed by the spirits. The final guardian - the Shadow Lord himself - awaits beyond the veil of darkness.\n\nCURRENT STATUS:\n- MAXIMIZE YOUR ADVANTAGES NOW\n- All skills available\n- Best inventory items equipped\n- Ancient powers flowing through you\n\nThe shadows twist as the Shadow Lord materializes - the ultimate test of your warrior skills!",
+            "color": "combat"
+        },
+        "chapter": "Chapter 3: The Final Battle",
+        "area_type": "dungeon",
+        "transition_type": "chapter",
+        "choices": [
+            {
+                "text": "Face the Shadow Lord! (FINAL BOSS)",
+                "combat": {
+                    "name": "Shadow Lord",
+                    "health": 150,
+                    "attack": 30,
+                    "defense": 25,
+                    "color": "red",
+                    "behavior": "boss",
+                    "enemy_type": "boss",
+                    "experience_reward": 300,
+                    "gold_reward": 200,
+                    "loot_table": ["eternal_glory", "ancient_amulet"],
+                    "flee_allowed": false,
+                    "tier": "boss"
+                },
+                "success": "true_victory",
+                "failure": "final_defeat"
+            }
+        ]
+    },
+    "final_boss_approach": {
+        "title": "The Shadow Lord Approaches",
+        "description": {
+            "text": "The darkness coalesces before you, forming a humanoid shape surrounded by swirling shadows. The Shadow Lord's eyes glow with ancient malice as it speaks:\n\n'Born of flesh, seeking glory... Others have come before you. All have fallen. What makes you believe you are different? Prove your worth in BATTLE!'",
+            "color": "spooky"
+        },
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "Defy the Shadow Lord and attack!",
+                "combat": {
+                    "name": "Shadow Lord",
+                    "health": 150,
+                    "attack": 30,
+                    "defense": 25,
+                    "color": "red",
+                    "behavior": "boss",
+                    "enemy_type": "boss",
+                    "experience_reward": 300,
+                    "gold_reward": 200,
+                    "loot_table": ["eternal_glory", "ancient_amulet"],
+                    "flee_allowed": false,
+                    "tier": "boss"
+                },
+                "success": "true_victory",
+                "failure": "final_defeat"
+            }
+        ]
+    },
+    "true_victory": {
+        "title": "TRUE VICTORY!",
+        "description": {
+            "text": "✦✦✦ ENDING: TRIPTUL VICTORY ✦✦✦\n\nThe Shadow Lord howls in defeat as your final strike pierces its essence. The shadows disperse, revealing the heart of the dungeon - a sanctuary of pure light and ancient wisdom.\n\nFINAL REWARDS:\n- Experience: +300\n- Gold: +200\n- Eternal Glory Achievement\n- Ancient Amulet artifact\n- Hero Status in the story\n\nACHIEVEMENT UNLOCKED: Boss Killer (Elite)!\nACHIEVEMENT UNLOCKED: Monster Slayer!\nACHIEVEMENT UNLOCKED: Chapter Complete (Final)!\n\nThe guardian spirits materialize around you, now bowing in respect. You have proven yourself worthy of the Ancient Legacy. Tales of your victory will echo through generations!",
+            "color": "success"
+        },
+        "transition_type": "slide",
+        "completes_objective": "defeat_shadow_lord",
+        "choices": [
+            {
+                "text": "Bask in eternal glory (THE END)",
+                "next_scene": "end_victory"
+            },
+            {
+                "text": "Explore the sanctuary for more treasures",
+                "next_scene": "sanctuary_exploration",
+                "effect": {
+                    "gold": 100
+                }
+            }
+        ]
+    },
+    "final_defeat": {
+        "title": "Final Defeat",
+        "description": {
+            "text": "✦✦✦ ENDING: HUMBLE DEFEAT ✦✦✦\n\nThe Shadow Lord's power overwhelms you. As your vision fades, you see not darkness, but light - the sanctuary glimpsed through failure. The guardians whisper one final message:\n\n'You came closer than any other. Knowledge grows from failure. Perhaps another will succeed where you fell... or perhaps you will try again, wiser and stronger.'",
+            "color": "spooky"
+        },
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "_RETRY YOUR JOURNEY_",
+                "next_scene": "start"
+            }
+        ]
+    },
+    "sanctuary_exploration": {
+        "title": "Sanctuary of Light",
+        "description": {
+            "text": "For the first time in centuries, mortal eyes gaze upon the Sanctuary of Light. Golden statues adorn the walls, libraries of ancient tomes line the shelves, and at the center rests the ancient Well of Eternal Glory. The light here feels alive, purifying and healing all wounds.\n\nULTIMATE TREASURE REWARDS:\n- Ancient manuscripts (value: 500 gold)\n- Sacred relics (various powerful items)\n- The location of MORE ANCIENT DUNGEONS...\n\nYour journey may end here, but your legend has just begun!",
+            "color": "success"
+        },
+        "transition_type": "slide",
+        "choices": [
+            {
+                "text": "Accept your reward and become legend (THE END)",
+                "next_scene": "end_victory"
+            }
+        ]
+    },
+    "poison_stream": {
+        "title": "Poisoned Stream",
+        "description": {
+            "text": "You reach the Poisoned Stream, but the waters are more hazardous than expected. Toxic vapors rise from the bubbling surface. Your eyes water and skin tingles as you approach.\n\nSTATUS: POISONED!\nYou lose 5 HP and take ongoing damage from poison. The antidote in your inventory could cure this...",
+            "color": "spooky"
+        },
+        "area_type": "cave",
+        "encounter_chance": 0.4,
+        "choices": [
+            {
+                "text": "Use Antidote to cure the poison",
+                "next_scene": "antidote_used",
+                "effect": {
+                    "remove_status": "poison"
+                }
+            },
+            {
+                "text": "Push through despite the poison (dangerous)",
+                "next_scene": "poison_pushed",
+                "effect": {
+                    "damage": 15
+                }
+            },
+            {
+                "text": "Retreat from the poisonous waters",
+                "next_scene": "forest_crossroads"
+            }
+        ]
+    },
+    "antidote_used": {
+        "title": "Poison Cured",
+        "description": {
+            "text": "You drink the Antidote, and magical healing energy courses through your veins. The poison's burning sensation vanishes, replaced by a refreshing coolness. The stream still looks dangerous, but at least you're no longer actively dying from it.\n\nSTATUS CURED: Poison removed\nThe stream reveals valuable minerals beneath the surface - gold nuggets glint in the toxic waters!",
+            "color": "success"
+        },
+        "area_type": "cave",
+        "transition_type": "fade",
+        "available_items": ["mana_crystal"],
+        "choices": [
+            {
+                "text": "Collect gold nuggets from the stream",
+                "next_scene": "gold_collected",
+                "effect": {
+                    "gold": 50
+                }
+            },
+            {
+                "text": "Return to the crossroads",
+                "next_scene": "forest_crossroads"
+            }
+        ]
+    },
+    "poison_pushed": {
+        "title": "Poison Damage Sustained",
+        "description": {
+            "text": "You force yourself through the poisoned region. The toxins burn your skin and cloud your vision. The pain is excruciating, and you're significantly weakened from the ordeal.\n\nDAMAGE TAKEN: 15 HP\nSTATUS: Still poisoned\nDespite the pain, you discover a Mana Crystal partially buried in the stream bed - the poisoning was worth it!",
+            "color": "spooky"
+        },
+        "area_type": "cave",
+        "transition_type": "fade",
+        "available_items": ["mana_crystal"],
+        "choices": [
+            {
+                "text": "Grab the Mana Crystal and escape",
+                "next_scene": " mana_collected_injured"
+            },
+            {
+                "text": "Cure the poison NOW with Antidote",
+                "next_scene": "antidote_used"
+            }
+        ]
+    },
+    "gold_collected": {
+        "title": "Gold Collected",
+        "description": {
+            "text": "Carefully, you extract gold nuggets from the stream bed. The gold glimmers with a strange inner light - perhaps it's magical in nature. Your efforts have rewarded you handsomely!\n\nGOLD ATAINED: +50 gold pieces\nThe Poisoned Stream area has yielded its treasures. Your adventure has been quite profitable so far.",
+            "color": "treasure"
+        },
+        "transition_type": "slide",
+        "choices": [
+            {
+                "text": "Return to crossroads and continue journey",
+                "next_scene": "forest_crossroads"
+            }
+        ]
+    },
+    "mana_collected_injured": {
+        "title": "Mana Crystal Obtained",
+        "description": {
+            "text": "Pain radiating through your body, you manage to snatch the Mana Crystal from the stream. The crystal pulses with magical energy, compensating slightly for the poison damage.\n\nSTATUS: Poisoned, + Mana Crystal\nThe Mana Crystal grants +15 HP on pickup, partially healing your self-inflicted damage. You need to cure the poison soon!",
+            "color": "spooky"
+        },
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "Use Antidote immediately",
+                "next_scene": "antidote_used",
+                "effect": {
+                    "remove_status": "poison",
+                    "heal": 15
+                }
+            }
+        ]
+    },
+    "abandoned_village": {
+        "title": "Abandoned Village",
+        "description": {
+            "text": "You walk through the remains of a once-prosperous village. Crumbling houses, silent streets, and an eerie stillness greet you. Previous adventure parties made this their base camp before disappearing into the dungeon.\n\nIn the village square, you find:\n- A well-stocked armory with rare items\n- A shrine with healing water\n- Campsites for rest\n\nThis could be a perfect staging ground for your dungeon expedition!",
+            "color": "dialogue"
+        },
+        "area_type": "village",
+        "transition_type": "fade",
+        "encounter_chance": 0.15,
+        "available_items": ["health_potion_large", "steel_blade", "chainmail", "strength_ring"],
+        "choices": [
+            {
+                "text": "Raid the armory for legendary equipment",
+                "next_scene": "armory_raid",
+                "effect": {
+                    "buff_attack": 10,
+                    "buff_defense": 10
+                }
+            },
+            {
+                "text": "Drink from the healing shrine",
+                "next_scene": "shrine_healing",
+                "effect": {
+                    "heal": 100
+                }
+            },
+            {
+                "text": "Set up camp and rest",
+                "next_scene": "camp_rest",
+                "effect": {
+                    "heal": 50,
+                    "buff_attack": 5,
+                    "buff_defense": 5
+                }
+            }
+        ]
+    },
+    "armory_raid": {
+        "title": "Armory Raid",
+        "description": {
+            "text": "The abandoned armory still houses impressive equipment! You find steel blades, chainmail armor, and accessories forged with ancient techniques. Each item hums with power waiting to be claimed.\n\nARMORY OFFERINGS:\n- Steel Blade (+10 attack)\n- Chainmail (+7 defense)\n- Ring of Strength (+3 attack, +2 defense)\n- Masterwork Equipment (rare items)\n\nYou can take some, all, or choose to continue without to keep options open.",
+            "color": "treasure"
+        },
+        "transition_type": "slide",
+        "choices": [
+            {
+                "text": "Take Steel Blade (Power +10)",
+                "next_scene": "got_steel_blade",
+                "effect": {
+                    "buff_attack": 10
+                }
+            },
+            {
+                "text": "Equip Chainmail (Defense +7)",
+                "next_scene": "got_chainmail",
+                "effect": {
+                    "buff_defense": 7
+                }
+            },
+            {
+                "text": "Claim Ring of Strength (All stats +)",
+                "next_scene": "got_strengt h_ring",
+                "effect": {
+                    "buff_attack": 3,
+                    "buff_defense": 2
+                }
+            },
+            {
+                "text": "Take everything and dominate the dungeon!",
+                "next_scene": "looted_armory_full",
+                "effect": {
+                    "buff_attack": 13,
+                    "buff_defense": 9
+                }
+            }
+        ]
+    },
+    "got_steel_blade": {
+        "title": "Steel Blade Acquired",
+        "description": {
+            "text": "The Steel Blade becomes part of your arsenal. Its polished surface reflects determination and skill. With this weapon, you feel unstoppable. The other items remain available if you want them too.",
+            "color": "success"
+        },
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "Also get Chainmail",
+                "next_scene": "got_chainmail",
+                "effect": {
+                    "buff_defense": 7
+                }
+            },
+            {
+                "text": "Also get the Ring",
+                "next_scene": "got_strength_ring",
+                "effect": {
+                    "buff_attack": 3,
+                    "buff_defense": 2
+                }
+            },
+            {
+                "text": "Begin dungeon assault",
+                "next_scene": "dungeon_entrance"
+            }
+        ]
+    },
+    "got_chainmail": {
+        "title": "Chainmail Equipped",
+        "description": {
+            "text": "The protective chainmail encases your torso. Ancient craftsmanship provides superior protection against enemy attacks. Combined with your other gear, you have become a formidable warrior!",
+            "color": "success"
+        },
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "Also acquire Steel Blade",
+                "next_scene": "got_steel_blade",
+                "effect": {
+                    "buff_attack": 10
+                }
+            },
+            {
+                "text": "Also get Ring of Strength",
+                "next_scene": "got_strength_ring",
+                "effect": {
+                    "buff_attack": 3,
+                    "buff_defense": 2
+                }
+            },
+            {
+                "text": "Face the dungeon challenges",
+                "next_scene": "dungeon_entrance"
+            }
+        ]
+    },
+    "got_strength_ring": {
+        "title": "Strength Ring Claimed",
+        "description": {
+            "text": "The Ring of Strength slips onto your finger, ancient symbols glowing briefly as it attunes to your presence. Both your attack and defense capabilities have been enhanced. The full power of the ancient warriors now flows through you!",
+            "color": "success"
+        },
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "Also get Steel Blade",
+                "next_scene": "got_steel_blade",
+                "effect": {
+                    "buff_attack": 10
+                }
+            },
+            {
+                "text": "Also equip Chainmail",
+                "next_scene": "got_chainmail",
+                "effect": {
+                    "buff_defense": 7
+                }
+            },
+            {
+                "text": "Begin the ultimate dungeon run",
+                "next_scene": "dungeon_entrance"
+            }
+        ]
+    },
+    "looted_armory_full": {
+        "title": "Fully Armed",
+        "description": {
+            "text": "MAXIMUM GEAR STATUS ACHIEVED!\n\nYou now possess:\n- Steel Blade: +10 attack\n- Chainmail: +7 defense\n- Ring of Strength: +3 attack, +2 defense\n\nTOTAL BONUSES: +13 Attack, +9 Defense\n\nWith this legendary equipment loadout, even the dungeon boss should tremble before your might!",
+            "color": "treasure"
+        },
+        "transition_type": "slide",
+        "choices": [
+            {
+                "text": "DOMINATE THE DUNGEON!",
+                "next_scene": "dungeon_entrance",
+                "effect": {
+                    "buff_attack": 13,
+                    "buff_defense": 9
+                }
+            }
+        ]
+    },
+    "shrine_healing": {
+        "title": "Shrine Healing",
+        "description": {
+            "text": "You kneel before the ancient shrine and drink from the healing water. Magical energy flows through your body, repairing all injuries and restoring your vitality to peak condition.\n\nHEALING COMPLETE: 100 HP restored\nSTATUS EFFECTS CURED: All negative effects removed\n\nThe shrine's power is legendary - ancient adventurers would pilgrimage here just for a drink.",
+            "color": "success"
+        },
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "Raid the armory before the dungeon",
+                "next_scene": "armory_raid"
+            },
+            {
+                "text": "Head straight to the dungeon at full strength",
+                "next_scene": "dungeon_entrance",
+                "effect": {
+                    "heal": 100
+                }
+            }
+        ]
+    },
+    "camp_rest": {
+        "title": "Camp Rest",
+        "description": {
+            "text": "You set up camp in the abandoned village and rest. The night is peaceful, filled with the sounds of crickets and distant wolves. When morning comes, you feel refreshed and stronger than before.\n\nREST BENEFITS:\n- +50 HP recovered\n- +5 Attack (Rested muscles)\n- +5 Defense (Sharpened reflexes)\n- All debuffs removed\n\nProper rest is essential for any true adventurer!",
+            "color": "dialogue"
+        },
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "Visit the armory before leaving",
+                "next_scene": "armory_raid"
+            },
+            {
+                "text": "Hasten to the dungeon",
+                "next_scene": "dungeon_entrance",
+                "effect": {
+                    "buff_attack": 5,
+                    "buff_defense": 5
+                }
+            }
+        ]
+    },
+    "village_rest": {
+        "title": "Village Rest",
+        "description": {
+            "text": "You return to the village where you started. The villagers greet you as a returning hero. They offer food, shelter, and stories of your growing legend. The elder provides additional training during your stay.\n\nVILLAGE REST BENEFITS:\n- +50 HP healed\n- Stories of your reputation spread\n- Training with the elder (stats slightly improved)\n- New skills potentially unlocked\n\nThe village sees you not as a novice adventurer anymore, but as a champion in training!",
+            "color": "success"
+        },
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "Learn advanced skills from the elder",
+                "next_scene": "advanced_training"
+            },
+            {
+                "text": "Stock up on supplies before returning",
+                "next_scene": "supply_run"
+            },
+            {
+                "text": "Embark on a new adventure to the dungeon",
+                "next_scene": "dungeon_entrance"
+            }
+        ]
+    },
+    "advanced_training": {
+        "title": "Advanced Training",
+        "description": {
+            "text": "The village elder takes you under his wing for advanced combat training. He teaches you techniques that few ever master.\n\nNEW SKILLS OFFERED:\n- Shield Bash (Defense skill)\n- Berserker's Rage (Ultimate attack)\n- Iron Will (Passive +5 defense)\n- Critical Eye (Passive +15% crit chance)\n\nEach skill requires skill points to unlock. The elder is impressed by your progress and offers to train you for free!",
+            "color": "dialogue"
+        },
+        "transition_type": "slide",
+        "choices": [
+            {
+                "text": "Learn Shield Bash (Defense skill)",
+                "next_scene": "learned_shield_bash",
+                "effect": {
+                    "buff_defense": 3
+                }
+            },
+            {
+                "text": "Master Iron Will (Passive +5 defense)",
+                "next_scene": "learned_iron_will",
+                "effect": {
+                    "buff_defense": 5
+                }
+            },
+            {
+                "text": "Unlock Critical Eye (Passive +15% crit)",
+                "next_scene": "learned_critical_eye",
+                "effect": {
+                    "buff_attack": 5
+                }
+            },
+            {
+                "text": "Master the ultimate: Berserker's Rage",
+                "next_scene": "learned_berserker",
+                "effect": {
+                    "buff_attack": 15
+                }
+            }
+        ]
+    },
+    "learned_shield_bash": {
+        "title": "Shield Bash Learned!",
+        "description": {
+            "text": "SKILL ACQUIRED: Shield Bash\n\nThis defensive technique allows you to use your shield as a weapon, dealing 120% damage while gaining temporary defense bonuses. Perfect for aggressive defense!\n\nELDER'S WISDOM: 'Balance is key in battle. Sometimes the best offense is a good defense - a smart warrior fights smarter, not just harder.'",
+            "color": "success"
+        },
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "Learn more advanced skills",
+                "next_scene": "advanced_training"
+            },
+            {
+                "text": "Return to the dungeon with new skills",
+                "next_scene": "dungeon_entrance"
+            }
+        ]
+    },
+    "learned_iron_will": {
+        "title": "Iron Will Mastered!",
+        "description": {
+            "text": "PASSIVE SKILL MASTERED: Iron Will\n\nYour mental fortitude has been forged into unbreakable steel. This permanent passive adds +5 defense to all scenarios, reflecting your hardened resistance to damage.\n\nELDER'S APPROVAL: 'Resilience in the face of adversity - that is what separates true warriors from mere fighters. You have learned well.'",
+            "color": "success"
+        },
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "Continue advanced training",
+                "next_scene": "advanced_training"
+            },
+            {
+                "text": "Challenge the dungeon with iron resolve",
+                "next_scene": "dungeon_entrance"
+            }
+        ]
+    },
+    "learned_critical_eye": {
+        "title": "Critical Eye Attained",
+        "description": {
+            "text": "PASSIVE SKILL ACQUIRED: Critical Eye\n\nYour perception has been sharpened to detect enemy weaknesses. This passive skill grants +15% critical hit chance, dramatically increasing your damage potential on lucky strikes.\n\nELDER'S COMMENT: 'Notice what others miss. Every enemy has a weakness - the wise warrior finds it and exploits it. Your eyes now see clearly.'",
+            "color": "success"
+        },
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "Learn more from the elder",
+                "next_scene": "advanced_training"
+            },
+            {
+                "text": "Apply your new critical skills",
+                "next_scene": "dungeon_entrance"
+            }
+        ]
+    },
+    "learned_berserker": {
+        "title": "Berserker's Rage Unlocked!",
+        "description": {
+            "text": "ULTIMATE SKILL MASTERED: Berserker's Rage\n\n⚠️ DANGER ⚠️ High power, high cost!\n\n- Doubles your next 2 attacks' damage\n- Deals 15 self-damage to activate\n- Cooldown: 5 turns\n- Devastating when timed correctly\n\nELDER'S WARNING: 'The berserker's path is powerful but dangerous. Risk invites reward, but also ruin. Use this ultimate wisely.'",
+            "color": "success"
+        },
+        "transition_type": "slide",
+        "choices": [
+            {
+                "text": "Learn other additional skills",
+                "next_scene": "advanced_training"
+            },
+            {
+                "text": "UNLEASH BERSERKER RAGE on the dungeon!",
+                "next_scene": "dungeon_entrance"
+            }
+        ]
+    },
+    "supply_run": {
+        "title": "Supply Run",
+        "description": {
+            "text": "The village shops are happy to serve a returning adventurer with tales of bravery! They offer restocked supplies at generous prices.\n\nSUPPLY SHOP OFFERINGS:\n- Health Potions (Small & Large)\n- Attack & Defense elixirs\n- Antidotes for poison\n- Repair services for equipment\n- Rare items from traveling merchants\n\nYour gold from adventures can now be spent wisely to ensure success in future challenges!",
+            "color": "treasure"
+        },
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "Buy Greater Health Potion (+75 HP)",
+                "next_scene": "bought_potion",
+                "effect": {
+                    "gold": -50
+                }
+            },
+            {
+                "text": "Purchase Attack Elixir (+5 attack, 3 turns)",
+                "next_scene": "bought_elixir",
+                "effect": {
+                    "gold": -40
+                }
+            },
+            {
+                "text": "Stock up on Antidotes (2x)",
+                "next_scene": "bought_antidote",
+                "effect": {
+                    "gold": -20
+                }
+            },
+            {
+                "text": "All supplies ready - begin dungeon!",
+                "next_scene": "dungeon_entrance"
+            }
+        ]
+    },
+    "bought_potion": {
+        "title": "Potion Purchased",
+        "description": {
+            "text": "You acquire a Greater Health Potion from the village alchemist. The potion's healing energy radiates from its crystal vial. A life-saving resource for dangerous encounters!\n\nITEM ACQUIRED: Greater Health Potion (+75 HP heal)\nThe village craftsmen wish you luck in your adventures!",
+            "color": "success"
+        },
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "Buy more supplies",
+                "next_scene": "supply_run"
+            },
+            {
+                "text": "Head to the dungeon fully equipped",
+                "next_scene": "dungeon_entrance"
+            }
+        ]
+    },
+    "bought_elixir": {
+        "title": "Elixir Acquired",
+        "description": {
+            "text": "The alchemist hands you an Attack Elixir crafted with ancient techniques. This powerful boost will aid greatly in difficult fights.\n\nITEM ACQUIRED: Attack Elixir\n- +5 attack bonus\n- Lasts 3 turns in combat\n- Can turn the tide of battle\n\nUse wisely in the toughest encounters!",
+            "color": "success"
+        },
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "Continue supply shopping",
+                "next_scene": "supply_run"
+            },
+            {
+                "text": "Challenge the dungeon with elixir ready",
+                "next_scene": "dungeon_entrance"
+            }
+        ]
+    },
+    "bought_antidote": {
+        "title": "Antidotes Stocked",
+        "description": {
+            "text": "You purchase two Antidotes from the village healer. Poisonous enemies and environments provide a significant threat - these preparations show strategic wisdom!\n\nITEMS ACQUIRED: 2x Antidote\n- Cure poison status effect\n- Prevent ongoing damage\n- Essential for certain areas\n\nThe healer nods approvingly at your preparations.",
+            "color": "success"
+        },
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "Stock up on more items",
+                "next_scene": "supply_run"
+            },
+            {
+                "text": "Embark on dungeon expedition",
+                "next_scene": "dungeon_entrance"
+            }
+        ]
+    },
+    "victory_return_village": {
+        "title": "Victorious Return",
+        "description": {
+            "text": "✦✦✦ HERO'S RETURN ✦✦✦\n\nYou stride triumphantly back into the village, the Skeleton Warrior's destroyed helmet hanging from your belt as proof of your victory. Villagers cheer and gather around as tales of your courage spread through the town.\n\nFINAL ACHIEVEMENTS:\n- First Victory\n- Monster Slayer (Pending more kills)\n- Treasure Hunter\n- Boss Killer\n- Chapter Complete\n\nThe village elder presents you with a hero's medal and wishes you safety on future adventures. Your epic journey may continue in new lands!",
+            "color": "success"
+        },
+        "transition_type": "chapter",
+        "completes_objective": "victory_game_complete",
+        "choices": [
+            {
+                "text": "Celebrate your victory (THE END)",
+                "next_scene": "end_victory"
+            },
+            {
+                "text": "Prepare for new adventures in different lands...",
+                "next_scene": "end_victory"
+            }
+        ]
+    },
+    "end_victory": {
+        "title": "ENDING: TRIUMPHANT VICTORY",
+        "description": {
+            "text": "✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦\n✦        CONGRATULATIONS, HERO!         ✦\n✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦✦\n\nYou have completed \"The Shadow's Edge\" in glorious triumph!\n\nYOUR ACCOMPLISHMENTS:\n✓ Won challenging combat encounters\n✓ Mastered multiple skills\n✓ Collected legendary items\n✓ Defeated powerful bosses\n✓ Explored dangerous areas\n✓ Achieved honor and glory\n\nThe screen fades to a beautiful vista of the restored shrine, with your character standing tall as rays of golden light illuminate them. Villagers celebrate in the background, and your legend spreads across the land.\n\nTHANK YOU FOR PLAYING\nYour display of combat mastery, strategic thinking, and bravery has earned you a place among the greatest heroes ever to walk these lands. May your future adventures be equally legendary!",
+            "color": "success"
+        },
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "Play Again from the Beginning",
+                "next_scene": "start"
+            }
+        ]
+    },
+    "end_defeat": {
+        "title": "ENDING: HUMBLE DEFEAT",
+        "description": {
+            "text": "✦✦ YOUR JOUNEY ENDS IN DEFEAT ✦✦\n\nYou have fallen to the forces of darkness, but your bravery will not be forgotten. Every hero faces defeat - the true measure of character is how they rise again.\n\nLESSONS LEARNED:\n- Skill timing is crucial\n- Equipment preparation matters\n- Strategic rest aids victory\n- Sometimes retreat is wise\n\nThe screen fades to black, then to a gentle illustration of memorial candles. Your sacrifice inspired others to take up your quest. Another hero, perhaps wiser now with your story as their guide, will continue the fight.\n\nWILL YOU TRY AGAIN, STRONGER THIS TIME?",
+            "color": "spooky"
+        },
+        "transition_type": "fade",
+        "choices": [
+            {
+                "text": "RETRY YOUR ADVENTURE",
+                "next_scene": "start"
+            }
+        ]
+    }
+}

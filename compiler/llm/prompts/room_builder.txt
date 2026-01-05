@@ -68,4 +68,12 @@ RULES:
 6. Connect scenes logically to avoid orphans
 7. Include navigation choices to prevent dead ends
 
+LANGUAGE REQUIREMENT:
+IMPORTANT: Generate ALL scene titles, descriptions, and choice text in the SAME LANGUAGE as the source material.
+- If the source text is in French, all room/scene text must be in French.
+- If the source text is in Arabic, all room/scene text must be in Arabic.
+- If the source text is in English, all room/scene text must be in English.
+- Do NOT translate scene content to English.
+- Descriptions, titles, and choice texts must match the source language.
+
 OUTPUT ONLY VALID JSON. No additional text or explanation.

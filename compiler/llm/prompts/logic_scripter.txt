@@ -88,4 +88,12 @@ RULES:
 5. Major story branches should use voting for fairness
 6. Include tie_breaker for voting (random|first|revote)
 
+LANGUAGE REQUIREMENT:
+IMPORTANT: Generate ALL voting options, choice text, and descriptions in the SAME LANGUAGE as the source material.
+- If the source text is in French, all logic text must be in French.
+- If the source text is in Arabic, all logic text must be in Arabic.
+- If the source text is in English, all logic text must be in English.
+- Do NOT translate voting options or descriptions to English.
+- Choice text and scene descriptions must match the source language.
+
 OUTPUT ONLY VALID JSON. No additional text or explanation.

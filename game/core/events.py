@@ -58,6 +58,41 @@ class EventType(Enum):
     INPUT_REQUESTED = auto()
     ANIMATION_STARTED = auto()
     ANIMATION_ENDED = auto()
+    
+    # Inventory events
+    ITEM_ACQUIRED = auto()
+    ITEM_LOST = auto()
+    ITEM_USED = auto()
+    ITEM_EQUIPPED = auto()
+    ITEM_UNEQUIPPED = auto()
+    GOLD_CHANGED = auto()
+    
+    # Skill events
+    SKILL_LEARNED = auto()
+    SKILL_USED = auto()
+    SKILL_UPGRADED = auto()
+    SKILL_COOLDOWN_READY = auto()
+    
+    # Achievement events
+    ACHIEVEMENT_UNLOCKED = auto()
+    ACHIEVEMENT_PROGRESS = auto()
+    
+    # Quest events
+    QUEST_STARTED = auto()
+    QUEST_COMPLETED = auto()
+    QUEST_FAILED = auto()
+    OBJECTIVE_COMPLETED = auto()
+    OBJECTIVE_UPDATED = auto()
+    
+    # Encounter events
+    ENCOUNTER_TRIGGERED = auto()
+    ENCOUNTER_AVOIDED = auto()
+    
+    # World state events
+    FLAG_SET = auto()
+    FLAG_CLEARED = auto()
+    LOCATION_DISCOVERED = auto()
+    TIME_CHANGED = auto()
 
 
 @dataclass

@@ -372,6 +372,19 @@ class InkRenderer(UIInterface):
         """Pause for a specified duration."""
         time.sleep(duration)
     
+    def set_colors(self, colors) -> None:
+        """
+        Set custom color mappings from story config.
+        
+        Args:
+            colors: Dictionary of color_name -> color_value
+        """
+        self._send_command({
+            'type': 'set_colors',
+            'colors': colors,
+        })
+
+    
     # ═══════════════════════════════════════════════════════════════
     # Helper Methods
     # ═══════════════════════════════════════════════════════════════

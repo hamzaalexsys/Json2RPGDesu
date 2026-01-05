@@ -37,4 +37,12 @@ RULES:
 5. For enemies, estimate combat stats based on description (difficulty: easy/medium/hard/boss)
 6. Mark importance as: main (central to story), supporting (recurring), minor (mentioned once)
 
+LANGUAGE REQUIREMENT:
+IMPORTANT: Extract and preserve ALL entity names and descriptions in the SAME LANGUAGE as the source material.
+- If the source text is in French, entity names and descriptions must be in French.
+- If the source text is in Arabic, entity names and descriptions must be in Arabic.
+- If the source text is in English, entity names and descriptions must be in English.
+- Do NOT translate entity names to English.
+- Keep original names, aliases, and descriptions in their source language.
+
 OUTPUT ONLY VALID JSON. No additional text or explanation.

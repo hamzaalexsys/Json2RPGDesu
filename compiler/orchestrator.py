@@ -57,6 +57,9 @@ from compiler.quest.tracker import QuestTracker
 from compiler.context.chunk_index import ChunkIndex
 from compiler.context.distributor import ContextDistributor
 
+# Budget tracking
+from compiler.budget import CompilerBudget, BudgetExceededError
+
 logger = get_logger(__name__)
 
 
@@ -91,10 +94,15 @@ class PipelineState:
 
 @dataclass
 class CheckpointData:
-    """Data saved in a checkpoint for pipeline resumption."""
+    """Data saved in a checkpoint for pipeline resumption.
+    
+    Now includes source identification to prevent cross-book checkpoint collisions.
+    """
     phase: str
     progress: float
     timestamp: str
+    source_filename: str = ""  # Original source file name (e.g., "animal.pdf")
+    source_hash: str = ""  # Hash of filename + content for unique identification
     full_text: str = ""
     chunks: List[Dict[str, Any]] = field(default_factory=list)
     ontology: Dict[str, Any] = field(default_factory=dict)
@@ -110,6 +118,8 @@ class CheckpointData:
             "phase": self.phase,
             "progress": self.progress,
             "timestamp": self.timestamp,
+            "source_filename": self.source_filename,
+            "source_hash": self.source_hash,
             "full_text": self.full_text,
             "chunks": self.chunks,
             "ontology": self.ontology,
@@ -127,6 +137,8 @@ class CheckpointData:
             phase=data.get("phase", "INIT"),
             progress=data.get("progress", 0.0),
             timestamp=data.get("timestamp", ""),
+            source_filename=data.get("source_filename", ""),
+            source_hash=data.get("source_hash", ""),
             full_text=data.get("full_text", ""),
             chunks=data.get("chunks", []),
             ontology=data.get("ontology", {}),
@@ -136,6 +148,10 @@ class CheckpointData:
             linking_info=data.get("linking_info", {}),
             stats=data.get("stats", {})
         )
+    
+    def matches_source(self, source_hash: str) -> bool:
+        """Check if this checkpoint matches the given source hash."""
+        return self.source_hash == source_hash
 
 
 class Orchestrator:
@@ -215,6 +231,9 @@ class Orchestrator:
         # Accuracy report
         self._accuracy_report: Optional[AccuracyReport] = None
         
+        # Budget tracking
+        self._budget: CompilerBudget = CompilerBudget(config=self.config.budget)
+        
         # Validation
         self._issue_tracker = IssueTracker()
         
@@ -230,6 +249,10 @@ class Orchestrator:
         
         # Linking info for scene integration
         self._linking_info: Dict[str, Any] = {}
+        
+        # Source tracking for checkpoints
+        self._source_filename: str = ""
+
     
     # ==================== Checkpointing Methods ====================
     
@@ -237,12 +260,18 @@ class Orchestrator:
         """
         Save current pipeline state to checkpoint file.
         
+        Checkpoints are saved with source identification so they can only be
+        resumed for the same source file. The checkpoint filename includes
+        the source hash.
+        
         Args:
             phase: Current phase name for the checkpoint
         """
         if not self.config.checkpoint.enabled:
             return
         
+        # Ensure source hash is set
+        source_hash = self.config.checkpoint.source_hash or ""
         checkpoint_path = self.config.checkpoint.checkpoint_path
         
         try:
@@ -250,6 +279,8 @@ class Orchestrator:
                 phase=phase,
                 progress=self.state.progress,
                 timestamp=datetime.now().isoformat(),
+                source_filename=self._source_filename,
+                source_hash=source_hash,
                 full_text=self._full_text,
                 chunks=self._chunks,
                 ontology=self._ontology,
@@ -260,6 +291,9 @@ class Orchestrator:
                 stats=self.state.stats
             )
             
+            # Ensure checkpoint directory exists
+            checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
+            
             # Write checkpoint atomically (write to temp then rename)
             temp_path = checkpoint_path.with_suffix('.tmp')
             with open(temp_path, 'w', encoding='utf-8') as f:
@@ -268,24 +302,47 @@ class Orchestrator:
             # Rename to final path (atomic on most systems)
             temp_path.replace(checkpoint_path)
             
-            logger.info(f"Checkpoint saved: {phase} ({self.state.progress*100:.0f}%)")
+            logger.info(f"Checkpoint saved: {phase} ({self.state.progress*100:.0f}%) for '{self._source_filename}'")
             
         except Exception as e:
             logger.warning(f"Failed to save checkpoint: {e}")
     
     def _load_checkpoint(self) -> Optional[CheckpointData]:
         """
-        Load checkpoint from file if it exists.
+        Load checkpoint from file if it exists and matches current source.
+        
+        Checkpoints are source-aware: a checkpoint created for one book will
+        not be loaded for a different book. Resume requires explicit --resume flag.
         
         Returns:
-            CheckpointData if found and valid, None otherwise
+            CheckpointData if found, valid, and matches source (or explicit file provided)
+            None otherwise
         """
-        if not self.config.checkpoint.enabled or not self.config.checkpoint.auto_resume:
+        if not self.config.checkpoint.enabled:
+            return None
+        
+        # Check if resume should be attempted
+        if not self.config.checkpoint.should_resume():
+            # Still check if checkpoint exists to inform user
+            checkpoint_path = self.config.checkpoint.checkpoint_path
+            if checkpoint_path.exists():
+                try:
+                    with open(checkpoint_path, 'r', encoding='utf-8') as f:
+                        data = json.load(f)
+                    checkpoint = CheckpointData.from_dict(data)
+                    logger.info(f"Checkpoint found for '{checkpoint.source_filename}' (phase={checkpoint.phase}, "
+                               f"progress={checkpoint.progress*100:.0f}%)")
+                    logger.info("Use --resume to continue from checkpoint, or compilation will start fresh")
+                except Exception:
+                    pass
             return None
         
         checkpoint_path = self.config.checkpoint.checkpoint_path
         
         if not checkpoint_path.exists():
+            if self.config.checkpoint.explicit_resume:
+                logger.warning("--resume specified but no checkpoint found for this source")
+                logger.info("Starting fresh compilation...")
             return None
         
         try:
@@ -299,9 +356,24 @@ class Orchestrator:
                 logger.warning("Checkpoint file exists but is invalid/empty")
                 return None
             
-            logger.info(f"Found checkpoint: phase={checkpoint.phase}, "
+            # If explicit checkpoint file provided, use it regardless of source match
+            if self.config.checkpoint.explicit_checkpoint_file:
+                logger.info(f"Loading explicit checkpoint file: {checkpoint_path}")
+                logger.info(f"  Source: '{checkpoint.source_filename}'")
+                logger.info(f"  Phase: {checkpoint.phase}, Progress: {checkpoint.progress*100:.0f}%")
+                return checkpoint
+            
+            # Verify source hash matches (prevent cross-book checkpoint collision)
+            current_hash = self.config.checkpoint.source_hash
+            if current_hash and checkpoint.source_hash and checkpoint.source_hash != current_hash:
+                logger.warning(f"Checkpoint is for different source: '{checkpoint.source_filename}'")
+                logger.warning(f"  Checkpoint hash: {checkpoint.source_hash}, Current hash: {current_hash}")
+                logger.info("Use --checkpoint-file to force resume from a specific checkpoint")
+                return None
+            
+            logger.info(f"Found matching checkpoint: phase={checkpoint.phase}, "
                        f"progress={checkpoint.progress*100:.0f}%, "
-                       f"timestamp={checkpoint.timestamp}")
+                       f"source='{checkpoint.source_filename}'")
             
             return checkpoint
             
@@ -480,6 +552,10 @@ class Orchestrator:
         """
         self.state = PipelineState(started_at=datetime.now())
         
+        # Set source filename for checkpoint tracking
+        pdf_path = Path(pdf_path)
+        self._source_filename = pdf_path.name
+        
         try:
             # Phase 1: Ingestion
             self._update_state(PipelinePhase.INGESTION, 0.0, "Parsing PDF...")
@@ -490,6 +566,9 @@ class Orchestrator:
             if not doc:
                 raise ValueError(f"Failed to parse PDF: {pdf_path}")
             
+            # Set source hash for checkpoint naming (uses filename + content)
+            self.config.checkpoint.set_source(self._source_filename, doc.full_text)
+            
             return await self._compile_text(doc.full_text)
             
         except Exception as e:
@@ -498,17 +577,22 @@ class Orchestrator:
             logger.error(f"Compilation failed: {e}")
             raise
     
-    async def compile_text(self, text: str) -> Dict[str, Any]:
+    async def compile_text(self, text: str, source_filename: str = "text_input") -> Dict[str, Any]:
         """
         Compile text into a playable story.
         
         Args:
             text: Source text content
+            source_filename: Name to identify this source (for checkpoint naming)
             
         Returns:
             Compilation result
         """
         self.state = PipelineState(started_at=datetime.now())
+        
+        # Set source tracking for checkpoints
+        self._source_filename = source_filename
+        self.config.checkpoint.set_source(source_filename, text)
         
         try:
             return await self._compile_text(text)
@@ -802,6 +886,9 @@ class Orchestrator:
         logger.info(f"Book coverage: {coverage_report['coverage_percent']:.1f}%")
         logger.info(f"Success: {assembly_result['valid']}")
         
+        # Log budget summary
+        logger.info(self._budget.get_summary())
+        
         if assembly_result.get("issues"):
             logger.warning(f"Remaining issues: {len(assembly_result['issues'])}")
         
@@ -817,7 +904,8 @@ class Orchestrator:
                 **assembly_result["stats"],
                 "duration_seconds": duration,
                 "coverage": coverage_report,
-                "accuracy_report": self._accuracy_report.to_dict() if self._accuracy_report else None
+                "accuracy_report": self._accuracy_report.to_dict() if self._accuracy_report else None,
+                "budget": self._budget.to_dict()
             },
             "issues": assembly_result["issues"],
             "warnings": self.state.warnings

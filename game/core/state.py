@@ -323,4 +323,106 @@ class GameState:
         snapshot._voting = copy.deepcopy(self._voting)
         snapshot._session_data = copy.deepcopy(self._session_data)
         return snapshot
+    
+    def restore_from(self, snapshot: 'GameState') -> None:
+        """
+        Restore state from a snapshot.
+        
+        Args:
+            snapshot: A previously created snapshot to restore from
+        """
+        self._players = copy.deepcopy(snapshot._players)
+        self._current_player_index = snapshot._current_player_index
+        self._phase = snapshot._phase
+        self._story = copy.deepcopy(snapshot._story)
+        self._combat = copy.deepcopy(snapshot._combat)
+        self._voting = copy.deepcopy(snapshot._voting)
+        self._session_data = copy.deepcopy(snapshot._session_data)
+    
+    def transaction(self) -> 'StateTransaction':
+        """
+        Create a transaction context for atomic state changes.
+        
+        Usage:
+            with state.transaction():
+                player.take_damage(50)
+                # If an exception occurs, state is rolled back
+        
+        Returns:
+            StateTransaction context manager
+        """
+        return StateTransaction(self)
+
+
+class StateTransaction:
+    """
+    Context manager for atomic state changes with automatic rollback.
+    
+    If an exception occurs within the transaction block, the game state
+    is automatically restored to its pre-transaction snapshot.
+    
+    Example:
+        state = GameState()
+        
+        try:
+            with state.transaction():
+                player.health -= 100
+                if player.health < 0:
+                    raise PlayerDiedException()
+        except PlayerDiedException:
+            # State has been rolled back, player.health is restored
+            pass
+    """
+    
+    def __init__(self, state: GameState):
+        """
+        Initialize a state transaction.
+        
+        Args:
+            state: The GameState to create a transaction for
+        """
+        self._state = state
+        self._snapshot: Optional[GameState] = None
+        self._committed = False
+    
+    def __enter__(self) -> 'StateTransaction':
+        """Create a snapshot when entering the transaction."""
+        self._snapshot = self._state.create_snapshot()
+        return self
+    
+    def __exit__(self, exc_type, exc_val, exc_tb) -> bool:
+        """
+        Handle transaction exit.
+        
+        If an exception occurred and commit() wasn't called,
+        restore state from snapshot.
+        
+        Returns:
+            False to propagate any exception
+        """
+        if exc_type is not None and not self._committed:
+            # Exception occurred, rollback
+            if self._snapshot is not None:
+                self._state.restore_from(self._snapshot)
+        return False  # Don't suppress exceptions
+    
+    def commit(self) -> None:
+        """
+        Mark the transaction as committed.
+        
+        After calling commit(), the transaction will not roll back
+        even if an exception occurs later.
+        """
+        self._committed = True
+    
+    def rollback(self) -> None:
+        """
+        Manually rollback the transaction.
+        
+        Restores state to the snapshot immediately.
+        """
+        if self._snapshot is not None:
+            self._state.restore_from(self._snapshot)
+            self._committed = True  # Prevent double rollback
+
 

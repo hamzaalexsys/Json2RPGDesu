@@ -20,11 +20,15 @@ class EnemyType(Enum):
 
 class EnemyBehavior(Enum):
     """Enemy AI behavior patterns."""
-    AGGRESSIVE = auto()    # Always attacks
-    DEFENSIVE = auto()     # Defends when low health
-    BALANCED = auto()      # Mix of attack and defense
-    RANDOM = auto()        # Random actions
-    SUPPORT = auto()       # Heals/buffs other enemies
+    AGGRESSIVE = "aggressive"      # Always attacks, prioritizes damage
+    DEFENSIVE = "defensive"        # Defends when HP low, heals if possible
+    TACTICAL = "tactical"          # Targets weakest player, uses abilities wisely
+    BERSERKER = "berserker"        # More aggressive at low HP
+    COWARD = "coward"              # Tries to flee when HP low
+    BOSS = "boss"                  # Phase-based behavior with special attacks
+    SUPPORT = "support"            # Heals allies, buffs
+    BALANCED = "balanced"          # Mix of attack and defense (legacy)
+    RANDOM = "random"              # Original random behavior
 
 
 class Enemy(BaseCharacter):
