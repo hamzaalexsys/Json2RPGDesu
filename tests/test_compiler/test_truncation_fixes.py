@@ -75,10 +75,10 @@ class TestCheckpointConfig:
         path = config.checkpoint_path
         assert path.name == "checkpoint.json"
     
-    def test_auto_resume_enabled(self):
-        """Test auto_resume is enabled by default."""
+    def test_auto_resume_disabled(self):
+        """Test auto_resume is disabled by default."""
         config = CheckpointConfig()
-        assert config.auto_resume is True
+        assert config.auto_resume is False
 
 
 class TestAccuracyConfig:

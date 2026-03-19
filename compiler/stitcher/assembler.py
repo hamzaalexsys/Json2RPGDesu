@@ -93,8 +93,9 @@ class StoryAssembler:
         """
         self._issue_tracker.clear()
         
-        # Extract config and scenes
-        config = scenes.get("config", {
+        # Default config with all Visual Novel fields
+        default_config = {
+            # Colors for text display
             "colors": {
                 "dialogue": "cyan",
                 "combat": "red",
@@ -105,8 +106,81 @@ class StoryAssembler:
                 "success": "green",
                 "spooky": "magenta",
                 "treasure": "yellow"
-            }
-        })
+            },
+            # Story metadata
+            "title": "Untitled Story",
+            "author": "",
+            "version": "1.0.0",
+            "setting": "fantasy",
+            
+            # Visual Novel mode settings
+            "visual_novel_mode": True,
+            "ui_theme": "visual_novel_dark",
+            
+            # Audio settings
+            "theme_music": "",
+            "menu_music": "",
+            "default_bgm": "",
+            
+            # UI backgrounds
+            "menu_background": "",
+            "title_background": "",
+            "dialogue_box_image": "",
+            
+            # Text display
+            "text_speed": 30,
+            "auto_advance": False,
+            "auto_advance_delay": 2.0,
+            
+            # Character display
+            "max_characters_on_screen": 3,
+            "character_scale": 1.0,
+            
+            # Transitions
+            "default_transition": "fade",
+            "transition_duration": 0.5,
+            
+            # Gallery settings
+            "enable_gallery": True,
+            "enable_music_room": True,
+            
+            # Asset registries (populated during asset generation)
+            "character_assets": {},
+            "location_assets": {},
+            "style_guide": {
+                "art_style": "anime",
+                "style_prompt": "",
+                "negative_prompt": "",
+                "color_palette": [],
+                "character_style_tags": [],
+                "background_style_tags": [],
+                "lighting_preference": "",
+            },
+            "asset_manifest_path": "",
+
+            # Asset paths
+            "assets_path": "assets/",
+            "images_path": "assets/images/",
+            "audio_path": "assets/audio/",
+            
+            # Game features
+            "items": [],
+            "skills": [],
+            "quests": [],
+            "achievements": [],
+            "encounters": [],
+            "narrative_paths": [],
+            "endings": [],
+            "total_chapters": 1
+        }
+        
+        # Merge with provided config, keeping provided values
+        provided_config = scenes.get("config", {})
+        config = {**default_config, **provided_config}
+        
+        # Ensure colors are complete
+        if "colors" in provided_config:
+            config["colors"] = {**default_config["colors"], **provided_config.get("colors", {})}
         
         scene_data = {k: v for k, v in scenes.items() if k != "config"}
         
@@ -348,4 +422,3 @@ class StoryAssembler:
         lines.append("=" * 60)
         
         return "\n".join(lines)
-

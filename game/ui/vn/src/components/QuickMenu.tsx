@@ -5,8 +5,11 @@ import { useGameStore } from '../stores/gameStore';
 interface QuickMenuProps {
   onSave?: () => void;
   onLoad?: () => void;
+  onExport?: () => void;
+  onImport?: () => void;
   onSettings?: () => void;
   onHistory?: () => void;
+  onQuests?: () => void;
 }
 
 /**
@@ -22,8 +25,11 @@ interface QuickMenuProps {
 export const QuickMenu: React.FC<QuickMenuProps> = ({
   onSave,
   onLoad,
+  onExport,
+  onImport,
   onSettings,
   onHistory,
+  onQuests,
 }) => {
   const { isAutoMode, isSkipping, toggleAutoMode, toggleSkipMode } = useGameStore();
 
@@ -32,6 +38,9 @@ export const QuickMenu: React.FC<QuickMenuProps> = ({
     { label: 'SKIP', isActive: isSkipping, onClick: toggleSkipMode },
     { label: 'SAVE', onClick: onSave },
     { label: 'LOAD', onClick: onLoad },
+    { label: 'EXPORT', onClick: onExport },
+    { label: 'IMPORT', onClick: onImport },
+    { label: 'QUEST', onClick: onQuests },
     { label: 'LOG', onClick: onHistory },
     { label: '⚙', onClick: onSettings },
   ];

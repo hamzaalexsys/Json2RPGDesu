@@ -584,6 +584,117 @@ class SunoProvider(SoundProvider):
         )
 
 
+class PlaceholderSoundProvider(SoundProvider):
+    """
+    Placeholder sound provider that returns success without making API calls.
+    
+    Used when sound generation is disabled or in placeholder mode to avoid
+    API errors and validation failures. Returns mock successful results.
+    """
+    
+    def __init__(self, api_key: str = "", output_dir: Path = None):
+        """
+        Initialize placeholder provider.
+        
+        Args:
+            api_key: Ignored - no API calls are made
+            output_dir: Directory for placeholder files (optional)
+        """
+        if output_dir is None:
+            output_dir = Path("output/assets/audio/placeholder")
+        super().__init__(api_key="placeholder", output_dir=output_dir)
+    
+    @property
+    def provider_name(self) -> str:
+        return "placeholder"
+    
+    async def generate(
+        self,
+        prompt: str,
+        duration: float = 10.0,
+        filename_prefix: str = "placeholder",
+        **kwargs
+    ) -> SoundGenerationResult:
+        """
+        Return a successful placeholder result without generating audio.
+        
+        Args:
+            prompt: Text prompt (logged but not used)
+            duration: Desired duration (stored in result)
+            filename_prefix: Prefix for placeholder reference
+            **kwargs: Ignored
+            
+        Returns:
+            SoundGenerationResult with success=True and placeholder path
+        """
+        logger.debug(f"[Placeholder] Simulating audio generation: {prompt[:50]}...")
+        
+        # Create a placeholder path (no actual file created)
+        placeholder_path = self.output_dir / f"{filename_prefix}_placeholder.mp3"
+        
+        return SoundGenerationResult(
+            success=True,
+            audio_path=str(placeholder_path),
+            audio_url=None,
+            audio_data=None,
+            prompt_used=prompt,
+            duration_seconds=duration,
+            provider=self.provider_name,
+            generation_time_ms=0,
+            cost_estimate_usd=0.0,
+            metadata={"placeholder": True, "reason": "Placeholder mode enabled"}
+        )
+    
+    async def generate_sfx(
+        self,
+        sfx_type: str,
+        **kwargs
+    ) -> SoundGenerationResult:
+        """Generate placeholder SFX."""
+        return await self.generate(
+            prompt=f"SFX: {sfx_type}",
+            duration=2.0,
+            filename_prefix=f"sfx_{sfx_type}",
+            **kwargs
+        )
+    
+    async def generate_bgm(
+        self,
+        mood: MusicMood,
+        location_name: str = "",
+        duration: float = 120.0,
+        **kwargs
+    ) -> SoundGenerationResult:
+        """Generate placeholder BGM."""
+        prompt = f"BGM for {location_name}, mood: {mood.value}" if location_name else f"BGM mood: {mood.value}"
+        return await self.generate(
+            prompt=prompt,
+            duration=duration,
+            filename_prefix=f"bgm_{mood.value}_{self._safe_filename(location_name)}",
+            **kwargs
+        )
+    
+    async def generate_voice(
+        self,
+        text: str,
+        voice_id: Optional[str] = None,
+        filename_prefix: str = "voice",
+        **kwargs
+    ) -> SoundGenerationResult:
+        """Generate placeholder voice synthesis."""
+        duration_estimate = len(text) / 150  # Rough estimate
+        return await self.generate(
+            prompt=f"Voice: {text[:100]}",
+            duration=duration_estimate,
+            filename_prefix=filename_prefix,
+            **kwargs
+        )
+    
+    async def close(self):
+        """No cleanup needed for placeholder provider."""
+        pass
+
+
 class MubertProvider(SoundProvider):
     """Mubert provider for AI-generated ambient/game music."""
     
@@ -766,22 +877,30 @@ def get_sound_provider(
     provider_name: str,
     output_dir: Path,
     api_key: Optional[str] = None,
+    placeholder_mode: bool = False,
     **kwargs
 ) -> SoundProvider:
     """
     Factory function to get a sound effect provider by name.
     
     Args:
-        provider_name: Name of the provider (elevenlabs)
+        provider_name: Name of the provider (elevenlabs, placeholder)
         output_dir: Directory to save generated audio
         api_key: API key (uses environment variable if not provided)
+        placeholder_mode: If True, return placeholder provider (no API calls)
         **kwargs: Provider-specific options
         
     Returns:
         Configured SoundProvider instance
     """
+    # Return placeholder if placeholder mode is enabled
+    if placeholder_mode or provider_name.lower() == "placeholder":
+        logger.info("[SoundProvider] Using placeholder mode - no API calls will be made")
+        return PlaceholderSoundProvider(output_dir=output_dir)
+    
     providers = {
         "elevenlabs": (ElevenLabsProvider, "ELEVENLABS_API_KEY"),
+        "placeholder": (PlaceholderSoundProvider, None),
     }
     
     provider_name = provider_name.lower()
@@ -790,7 +909,7 @@ def get_sound_provider(
     
     provider_class, env_key = providers[provider_name]
     
-    if api_key is None:
+    if api_key is None and env_key:
         api_key = os.getenv(env_key, "")
     
     return provider_class(api_key=api_key, output_dir=output_dir, **kwargs)
@@ -800,23 +919,31 @@ def get_music_provider(
     provider_name: str,
     output_dir: Path,
     api_key: Optional[str] = None,
+    placeholder_mode: bool = False,
     **kwargs
 ) -> SoundProvider:
     """
     Factory function to get a music generation provider by name.
     
     Args:
-        provider_name: Name of the provider (suno, mubert)
+        provider_name: Name of the provider (suno, mubert, placeholder)
         output_dir: Directory to save generated audio
         api_key: API key (uses environment variable if not provided)
+        placeholder_mode: If True, return placeholder provider (no API calls)
         **kwargs: Provider-specific options
         
     Returns:
         Configured SoundProvider instance
     """
+    # Return placeholder if placeholder mode is enabled
+    if placeholder_mode or provider_name.lower() == "placeholder":
+        logger.info("[MusicProvider] Using placeholder mode - no API calls will be made")
+        return PlaceholderSoundProvider(output_dir=output_dir)
+    
     providers = {
         "suno": (SunoProvider, "SUNO_API_KEY"),
         "mubert": (MubertProvider, "MUBERT_API_KEY"),
+        "placeholder": (PlaceholderSoundProvider, None),
     }
     
     provider_name = provider_name.lower()
@@ -825,7 +952,7 @@ def get_music_provider(
     
     provider_class, env_key = providers[provider_name]
     
-    if api_key is None:
+    if api_key is None and env_key:
         api_key = os.getenv(env_key, "")
     
     return provider_class(api_key=api_key, output_dir=output_dir, **kwargs)

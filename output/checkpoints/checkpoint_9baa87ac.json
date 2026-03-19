@@ -1,0 +1,235 @@
+{
+  "phase": "ONTOLOGY",
+  "progress": 0.3,
+  "timestamp": "2026-03-18T21:49:33.756382",
+  "source_filename": "simple_vn_test.txt",
+  "source_hash": "9baa87ac",
+  "full_text": "# A Brief Encounter\n## A Simple Visual Novel Test\n\nLuna is a friendly forest spirit with silver hair and glowing eyes. She is kind and welcoming.\n\nKai is a determined warrior with dark hair and sharp features. He seeks to help his homeland.\n\nThe story takes place in a magical Forest Clearing with ancient trees and glowing flowers.\n\n---\n\nYou wake up in a forest clearing. A spirit named Luna greets you warmly.\n\nLuna says: \"Welcome, traveler! I am Luna, guardian of this forest.\"\n\nYou can ask Luna about the forest, or continue exploring alone.\n\nIf you ask about the forest, Luna explains its magical nature and offers to guide you.\n\nIf you explore alone, you meet Kai, a warrior searching for ancient power.\n\nThe story ends when you either leave the forest with Luna's blessing, or help Kai find what he seeks.\n\n---",
+  "chunks": [
+    {
+      "id": "chunk_ae5ff55e4c28",
+      "content": "# A Brief Encounter\n## A Simple Visual Novel Test\n\nLuna is a friendly forest spirit with silver hair and glowing eyes. She is kind and welcoming.\n\nKai is a determined warrior with dark hair and sharp features. He seeks to help his homeland.\n\nThe story takes place in a magical Forest Clearing with ancient trees and glowing flowers.\n\n---\n\nYou wake up in a forest clearing. A spirit named Luna greets you warmly.\n\nLuna says: \"Welcome, traveler! I am Luna, guardian of this forest.\"\n\nYou can ask Luna about the forest, or continue exploring alone.\n\nIf you ask about the forest, Luna explains its magical nature and offers to guide you.\n\nIf you explore alone, you meet Kai, a warrior searching for ancient power.\n\nThe story ends when you either leave the forest with Luna's blessing, or help Kai find what he seeks.\n\n---",
+      "metadata": {
+        "index": 0
+      }
+    }
+  ],
+  "ontology": {
+    "entities": [
+      {
+        "id": "luna",
+        "type": "character",
+        "name": "Luna",
+        "aliases": [
+          "forest spirit"
+        ],
+        "properties": {
+          "description": "A friendly forest spirit with silver hair and glowing eyes. She is kind, welcoming, and the guardian of the forest.",
+          "importance": "main",
+          "personality": "kind, welcoming, friendly",
+          "role": "forest guardian, guide",
+          "affiliation": "the forest"
+        },
+        "source_quote": "Luna is a friendly forest spirit with silver hair and glowing eyes. She is kind and welcoming."
+      },
+      {
+        "id": "kai",
+        "type": "character",
+        "name": "Kai",
+        "aliases": [
+          "warrior"
+        ],
+        "properties": {
+          "description": "A determined warrior with dark hair and sharp features. He seeks to help his homeland and is searching for ancient power.",
+          "importance": "main",
+          "personality": "determined",
+          "role": "warrior, seeker",
+          "affiliation": "his homeland"
+        },
+        "source_quote": "Kai is a determined warrior with dark hair and sharp features. He seeks to help his homeland."
+      },
+      {
+        "id": "forest_clearing",
+        "type": "location",
+        "name": "Forest Clearing",
+        "aliases": [
+          "magical Forest Clearing"
+        ],
+        "properties": {
+          "description": "A magical forest clearing with ancient trees and glowing flowers.",
+          "importance": "main",
+          "atmosphere": "magical, ancient",
+          "connections": "part of the larger forest",
+          "hazards": "none mentioned"
+        },
+        "source_quote": "The story takes place in a magical Forest Clearing with ancient trees and glowing flowers."
+      },
+      {
+        "id": "forest",
+        "type": "location",
+        "name": "forest",
+        "aliases": [
+          "this forest"
+        ],
+        "properties": {
+          "description": "A magical forest, guarded by Luna. It is the main setting of the encounter.",
+          "importance": "main",
+          "atmosphere": "magical",
+          "connections": "contains the Forest Clearing",
+          "hazards": "none mentioned"
+        },
+        "source_quote": "\"Welcome, traveler! I am Luna, guardian of this forest.\""
+      },
+      {
+        "id": "ancient_power",
+        "type": "concept",
+        "name": "ancient power",
+        "aliases": [
+          "what he seeks"
+        ],
+        "properties": {
+          "description": "A source of power that Kai is searching for. The objective of his quest.",
+          "importance": "supporting",
+          "quest_objective": "Kai's goal is to find it."
+        },
+        "source_quote": "If you explore alone, you meet Kai, a warrior searching for ancient power."
+      },
+      {
+        "id": "lunas_blessing",
+        "type": "concept",
+        "name": "Luna's blessing",
+        "aliases": [],
+        "properties": {
+          "description": "A blessing given by Luna, allowing one to leave the forest peacefully. One possible story ending.",
+          "importance": "supporting",
+          "story_outcome": "One of the two possible endings to the story."
+        },
+        "source_quote": "The story ends when you either leave the forest with Luna's blessing, or help Kai find what he seeks."
+      }
+    ],
+    "relationships": [
+      {
+        "id": "luna_located_at_forest_clearing",
+        "source": "luna",
+        "target": "forest_clearing",
+        "type": "located_at",
+        "bidirectional": false,
+        "strength": "strong",
+        "metadata": {
+          "description": "Luna, l'esprit de la forêt, se trouve dans la clairière où commence l'histoire.",
+          "conditions": "Toujours présente au début de l'histoire",
+          "game_impact": "Le joueur rencontre Luna automatiquement en se réveillant dans la clairière."
+        }
+      },
+      {
+        "id": "luna_guards_forest",
+        "source": "luna",
+        "target": "forest",
+        "type": "guards",
+        "bidirectional": false,
+        "strength": "strong",
+        "metadata": {
+          "description": "Luna se présente comme la gardienne de la forêt.",
+          "conditions": "Révélé lorsque Luna se présente au joueur",
+          "game_impact": "Luna peut offrir des informations et une protection au joueur dans la forêt."
+        }
+      },
+      {
+        "id": "luna_created_by_lunas_blessing",
+        "source": "luna",
+        "target": "lunas_blessing",
+        "type": "created_by",
+        "bidirectional": false,
+        "strength": "strong",
+        "metadata": {
+          "description": "Luna peut accorder sa bénédiction au joueur.",
+          "conditions": "Le joueur doit choisir de partir de la forêt avec l'aide de Luna",
+          "game_impact": "Une des fins possibles du jeu - quitter la forêt avec la bénédiction de Luna."
+        }
+      },
+      {
+        "id": "kai_located_at_forest",
+        "source": "kai",
+        "target": "forest",
+        "type": "located_at",
+        "bidirectional": false,
+        "strength": "moderate",
+        "metadata": {
+          "description": "Kai, le guerrier, se trouve dans la forêt, cherchant le pouvoir ancien.",
+          "conditions": "Le joueur doit choisir d'explorer seul pour rencontrer Kai",
+          "game_impact": "Rencontre alternative avec Kai si le joueur explore sans guide."
+        }
+      },
+      {
+        "id": "kai_knows_about_ancient_power",
+        "source": "kai",
+        "target": "ancient_power",
+        "type": "knows_about",
+        "bidirectional": false,
+        "strength": "moderate",
+        "metadata": {
+          "description": "Kai recherche activement le pouvoir ancien dans la forêt.",
+          "conditions": "Révélé lorsque le joueur rencontre Kai",
+          "game_impact": "Kai peut mener le joueur vers une quête pour trouver le pouvoir ancien."
+        }
+      },
+      {
+        "id": "forest_clearing_part_of_forest",
+        "source": "forest_clearing",
+        "target": "forest",
+        "type": "part_of",
+        "bidirectional": false,
+        "strength": "strong",
+        "metadata": {
+          "description": "La clairière magique fait partie de la forêt plus vaste.",
+          "conditions": "Toujours vraie",
+          "game_impact": "La clairière est le point de départ pour explorer le reste de la forêt."
+        }
+      },
+      {
+        "id": "forest_clearing_leads_to_forest",
+        "source": "forest_clearing",
+        "target": "forest",
+        "type": "leads_to",
+        "bidirectional": true,
+        "strength": "strong",
+        "metadata": {
+          "description": "La clairière est connectée au reste de la forêt, permettant l'exploration.",
+          "conditions": "Accessible après le dialogue initial avec Luna",
+          "game_impact": "Permet au joueur de choisir entre rester avec Luna ou explorer seul."
+        }
+      },
+      {
+        "id": "luna_knows_about_kai",
+        "source": "luna",
+        "target": "kai",
+        "type": "knows_about",
+        "bidirectional": false,
+        "strength": "weak",
+        "metadata": {
+          "description": "Luna, en tant que gardienne de la forêt, est probablement consciente de la présence de Kai.",
+          "conditions": "Implicite mais non explicitement confirmée dans le texte",
+          "game_impact": "Pourrait influencer les interactions si les deux personnages se rencontrent."
+        }
+      }
+    ]
+  },
+  "narrative_structure": {},
+  "scenes": {},
+  "entity_names": {
+    "luna": "Luna",
+    "kai": "Kai",
+    "forest_clearing": "Forest Clearing",
+    "forest": "forest",
+    "ancient_power": "ancient power",
+    "lunas_blessing": "Luna's blessing"
+  },
+  "linking_info": {},
+  "stats": {
+    "original_length": 827,
+    "filtered_length": 817,
+    "chunk_count": 1,
+    "entity_count": 6,
+    "relationship_count": 8
+  }
+}

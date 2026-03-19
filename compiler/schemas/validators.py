@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import List, Dict, Set, Any, Optional
 from enum import Enum
 from collections import deque
+from copy import deepcopy
 import logging
 
 from .game_schema import Story, Scene, Choice
@@ -156,7 +157,7 @@ class StoryValidator:
             ValidationResult
         """
         try:
-            story = Story.from_story_json(story_data)
+            story = Story.from_story_json(self._normalize_terminal_scenes(story_data))
             return self.validate(story)
         except Exception as e:
             return ValidationResult(
@@ -168,6 +169,24 @@ class StoryValidator:
                     message=f"Failed to parse story: {str(e)}"
                 )]
             )
+
+    @staticmethod
+    def _normalize_terminal_scenes(story_data: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Allow canonical terminal scenes like `end` to validate without forcing menu choices.
+        """
+        normalized = deepcopy(story_data)
+        terminal_scene_ids = {"end", "game_over"}
+
+        for scene_id, scene in normalized.items():
+            if scene_id == "config" or not isinstance(scene, dict):
+                continue
+
+            is_terminal = scene_id in terminal_scene_ids or bool(scene.get("is_terminal"))
+            if is_terminal and not scene.get("choices"):
+                scene["choices"] = [{"text": "Continue", "next_scene": "end"}]
+
+        return normalized
     
     def _reset(self) -> None:
         """Reset validator state."""

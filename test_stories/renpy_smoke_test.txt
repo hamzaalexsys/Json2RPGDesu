@@ -1,0 +1,12 @@
+# Tiny Ren'Py Smoke Test
+
+Luna is a gentle forest spirit. Kai is a traveler looking for the road home.
+
+The story happens in a moonlit forest clearing.
+
+You meet Luna in the clearing. She offers to show you a glowing flower, or you can follow Kai toward the forest edge.
+
+If you stay with Luna, the flower lights the path and the night feels peaceful.
+If you walk with Kai, he leads you safely out of the woods.
+
+The story ends after the Luna path or the Kai path.

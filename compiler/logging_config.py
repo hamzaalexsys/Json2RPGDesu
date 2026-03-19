@@ -11,6 +11,27 @@ from pathlib import Path
 from typing import Optional
 
 
+class SafeStreamHandler(logging.StreamHandler):
+    """Stream handler that degrades safely on narrow console encodings."""
+
+    def emit(self, record):
+        try:
+            msg = self.format(record)
+            stream = self.stream
+            try:
+                stream.write(msg + self.terminator)
+            except UnicodeEncodeError:
+                encoding = getattr(stream, "encoding", None) or "utf-8"
+                safe_text = (msg + self.terminator).encode(
+                    encoding,
+                    errors="backslashreplace",
+                ).decode(encoding, errors="ignore")
+                stream.write(safe_text)
+            self.flush()
+        except Exception:
+            self.handleError(record)
+
+
 class ColoredFormatter(logging.Formatter):
     """Custom formatter with colors for terminal output."""
     
@@ -94,7 +115,7 @@ def setup_logging(
     logger.handlers.clear()
     
     # Console handler with colors
-    console_handler = logging.StreamHandler(sys.stdout)
+    console_handler = SafeStreamHandler(sys.stdout)
     console_handler.setLevel(getattr(logging, level.upper()))
     console_handler.setFormatter(ColoredFormatter())
     logger.addHandler(console_handler)

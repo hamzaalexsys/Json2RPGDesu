@@ -1,0 +1,15 @@
+{
+  "display_name": "Untitled Story",
+  "android_build": "Release",
+  "add_from": true,
+  "renamed_all": true,
+  "renamed_steam": true,
+  "force_recompile": true,
+  "build_update": true,
+  "packages": [
+    "pc",
+    "linux",
+    "mac"
+  ],
+  "type": "hidden"
+}

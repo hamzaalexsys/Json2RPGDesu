@@ -1,0 +1,26 @@
+# A Brief Encounter
+## A Simple Visual Novel Test
+
+Luna is a friendly forest spirit with silver hair and glowing eyes. She is kind and welcoming.
+
+Kai is a determined warrior with dark hair and sharp features. He seeks to help his homeland.
+
+The story takes place in a magical Forest Clearing with ancient trees and glowing flowers.
+
+---
+
+You wake up in a forest clearing. A spirit named Luna greets you warmly.
+
+Luna says: "Welcome, traveler! I am Luna, guardian of this forest."
+
+You can ask Luna about the forest, or continue exploring alone.
+
+If you ask about the forest, Luna explains its magical nature and offers to guide you.
+
+If you explore alone, you meet Kai, a warrior searching for ancient power.
+
+The story ends when you either leave the forest with Luna's blessing, or help Kai find what he seeks.
+
+---
+
+THE END

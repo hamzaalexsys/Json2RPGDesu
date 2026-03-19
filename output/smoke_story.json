@@ -1,0 +1,843 @@
+{
+    "config": {
+        "colors": {
+            "dialogue": "cyan",
+            "combat": "red",
+            "choices": "green",
+            "effects": "yellow",
+            "system": "white",
+            "error": "red",
+            "success": "green",
+            "spooky": "magenta",
+            "treasure": "yellow"
+        },
+        "title": "Untitled Story",
+        "author": "",
+        "version": "1.0.0",
+        "setting": "fantasy",
+        "visual_novel_mode": true,
+        "ui_theme": "visual_novel_dark",
+        "theme_music": "output\\assets\\audio\\music\\bgm_epic_main_theme_placeholder.mp3",
+        "menu_music": "output\\assets\\audio\\music\\bgm_calm_menu_placeholder.mp3",
+        "default_bgm": "output\\assets\\audio\\music\\bgm_epic_main_theme_placeholder.mp3",
+        "menu_background": "output\\assets\\images\\ui_menu_bg_1773873999204.png",
+        "title_background": "output\\assets\\images\\ui_title_bg_1773873999147.png",
+        "dialogue_box_image": "",
+        "text_speed": 30,
+        "auto_advance": false,
+        "auto_advance_delay": 2.0,
+        "max_characters_on_screen": 3,
+        "character_scale": 1.0,
+        "default_transition": "fade",
+        "transition_duration": 0.5,
+        "enable_gallery": true,
+        "enable_music_room": true,
+        "character_assets": {
+            "luna": {
+                "neutral": "output\\assets\\images\\characters\\luna\\char_luna_neutral_1773873998677.png",
+                "happy": "output\\assets\\images\\characters\\luna\\char_luna_happy_1773873998704.png",
+                "sad": "output\\assets\\images\\characters\\luna\\char_luna_sad_1773873998731.png",
+                "angry": "output\\assets\\images\\characters\\luna\\char_luna_angry_1773873998759.png",
+                "surprised": "output\\assets\\images\\characters\\luna\\char_luna_surprised_1773873998786.png",
+                "thinking": "output\\assets\\images\\characters\\luna\\char_luna_thinking_1773873998814.png",
+                "embarrassed": "output\\assets\\images\\characters\\luna\\char_luna_embarrassed_1773873998842.png"
+            },
+            "kai": {
+                "neutral": "output\\assets\\images\\characters\\kai\\char_kai_neutral_1773873998687.png",
+                "happy": "output\\assets\\images\\characters\\kai\\char_kai_happy_1773873998714.png",
+                "sad": "output\\assets\\images\\characters\\kai\\char_kai_sad_1773873998740.png",
+                "angry": "output\\assets\\images\\characters\\kai\\char_kai_angry_1773873998768.png",
+                "surprised": "output\\assets\\images\\characters\\kai\\char_kai_surprised_1773873998795.png",
+                "thinking": "output\\assets\\images\\characters\\kai\\char_kai_thinking_1773873998823.png",
+                "embarrassed": "output\\assets\\images\\characters\\kai\\char_kai_embarrassed_1773873998853.png"
+            },
+            "traveler": {
+                "neutral": "output\\assets\\images\\characters\\traveler\\char_traveler_neutral_1773873998696.png",
+                "happy": "output\\assets\\images\\characters\\traveler\\char_traveler_happy_1773873998722.png",
+                "sad": "output\\assets\\images\\characters\\traveler\\char_traveler_sad_1773873998749.png",
+                "angry": "output\\assets\\images\\characters\\traveler\\char_traveler_angry_1773873998778.png",
+                "surprised": "output\\assets\\images\\characters\\traveler\\char_traveler_surprised_1773873998805.png",
+                "thinking": "output\\assets\\images\\characters\\traveler\\char_traveler_thinking_1773873998833.png",
+                "embarrassed": "output\\assets\\images\\characters\\traveler\\char_traveler_embarrassed_1773873998864.png"
+            }
+        },
+        "location_assets": {
+            "forest_clearing": {
+                "default": "output\\assets\\images\\backgrounds\\forest_clearing\\bg_forest_clearing_day_1773873998922.png",
+                "day": "output\\assets\\images\\backgrounds\\forest_clearing\\bg_forest_clearing_day_1773873998978.png",
+                "night": "output\\assets\\images\\backgrounds\\forest_clearing\\bg_forest_clearing_night_1773873999034.png",
+                "evening": "output\\assets\\images\\backgrounds\\forest_clearing\\bg_forest_clearing_evening_1773873999086.png"
+            }
+        },
+        "assets_path": "assets/",
+        "images_path": "assets/images/",
+        "audio_path": "assets/audio/",
+        "items": [],
+        "skills": [],
+        "quests": [],
+        "achievements": [],
+        "encounters": [],
+        "narrative_paths": [],
+        "endings": [],
+        "total_chapters": 1,
+        "ui_sounds": {
+            "click": "output\\assets\\audio\\sfx\\ui_click_placeholder.mp3"
+        }
+    },
+    "forest_clearing_awakening": {
+        "title": "Réveil dans la Clairière",
+        "description": {
+            "text": "Vous vous réveillez dans une clairière forestière mystérieuse, désorienté. Des arbres anciens s'élèvent autour de vous, leurs branches formant une canopée qui filtre la lumière en rayons dorés. Des fleurs luminescentes parsèment le sol, émettant une douce lueur magique. L'atmosphère est à la fois paisible et chargée d'une énergie ancienne.",
+            "color": "spooky"
+        },
+        "choices": [
+            {
+                "text": "Parler à Luna, l'esprit gardien qui se tient près d'un arbre ancien.",
+                "next_scene": "dialogue_luna_greeting"
+            },
+            {
+                "text": "Parler à Kai, le guerrier qui observe les environs avec détermination.",
+                "next_scene": "dialogue_kai_greeting"
+            },
+            {
+                "text": "Examiner de plus près les fleurs luminescentes qui tapissent le sol.",
+                "next_scene": "forest_clearing_examine_flowers"
+            },
+            {
+                "text": "Observer les arbres anciens qui entourent la clairière.",
+                "next_scene": "forest_clearing_observe_trees"
+            },
+            {
+                "text": "Your journey ends here",
+                "next_scene": "end"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "forest_clearing_examine_flowers": {
+        "title": "Les Fleurs Luminescentes",
+        "description": {
+            "text": "Vous vous penchez pour observer les fleurs étranges qui parsèment le sol de la clairière. Leurs pétales délicats émettent une lueur douce et pulsante, comme si elles respiraient. Des teintes d'argent, de bleu pâle et de violet se mélangent sur leur surface. Une énergie magique subtile émane d'elles, réchauffant légèrement l'air autour de vous.",
+            "color": "treasure"
+        },
+        "choices": [
+            {
+                "text": "Revenir à votre observation de la clairière.",
+                "next_scene": "forest_clearing_awakening"
+            },
+            {
+                "text": "Parler à Luna à propos de ces fleurs magiques.",
+                "next_scene": "dialogue_luna_greeting"
+            },
+            {
+                "text": "Demander à Kai s'il connaît ces plantes.",
+                "next_scene": "dialogue_kai_greeting"
+            },
+            {
+                "text": "Your journey ends here",
+                "next_scene": "end"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "forest_clearing_observe_trees": {
+        "title": "Les Arbres Anciens",
+        "description": {
+            "text": "Vous levez les yeux vers les géants qui entourent la clairière. Leurs troncs, larges comme des maisons, sont couverts d'écorce profondément sillonnée qui semble raconter des siècles d'histoire. Des motifs naturels complexes, presque comme des runes, sont visibles sur certains. Les branches s'entrelacent haut au-dessus, créant une cathédrale vivante de bois et de feuilles. Vous sentez une présence vigilante émaner de ces gardiens silencieux.",
+            "color": "spooky"
+        },
+        "choices": [
+            {
+                "text": "Retourner au centre de la clairière.",
+                "next_scene": "forest_clearing_awakening"
+            },
+            {
+                "text": "Demander à Luna l'histoire de ces arbres.",
+                "next_scene": "dialogue_luna_greeting"
+            },
+            {
+                "text": "Interroger Kai sur ce qu'il cherche dans cette forêt.",
+                "next_scene": "dialogue_kai_greeting"
+            },
+            {
+                "text": "Your journey ends here",
+                "next_scene": "end"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_luna_greeting": {
+        "title": "Parler à Luna",
+        "description": {
+            "text": "Luna, l'esprit de la forêt, vous sourit chaleureusement. Ses yeux brillent d'une lumière douce.\n\n« Bienvenue, voyageur ! Je suis Luna, la gardienne de cette forêt. Je sens que vous êtes désorienté. Comment puis-je vous aider ? »",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Où suis-je ? Cette forêt est si étrange.",
+                "next_scene": "dialogue_luna_forest"
+            },
+            {
+                "text": "Qui êtes-vous exactement ?",
+                "next_scene": "dialogue_luna_who"
+            },
+            {
+                "text": "Avez-vous vu d'autres personnes ici ?",
+                "next_scene": "dialogue_luna_others"
+            },
+            {
+                "text": "Merci, je vais explorer par moi-même.",
+                "next_scene": "forest_clearing_awakening"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "forest_clearing_awakening"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_luna_forest": {
+        "title": "Parler à Luna - La Forêt",
+        "description": {
+            "text": "Luna regarde autour d'elle, un air serein sur le visage.\n\n« Ceci est la Clairière de l'Éveil, un lieu ancien et magique. Les arbres que vous voyez sont âgés de plusieurs siècles, et les fleurs qui brillent sont imprégnées de l'énergie de la forêt. C'est un endroit paisible, mais il peut être déroutant pour ceux qui viennent de l'extérieur. Ne vous inquiétez pas, vous êtes en sécurité ici. »",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Pourquoi cette forêt est-elle si magique ?",
+                "next_scene": "dialogue_luna_magic"
+            },
+            {
+                "text": "Comment suis-je arrivé ici ?",
+                "next_scene": "dialogue_luna_arrival"
+            },
+            {
+                "text": "Revenir aux autres questions.",
+                "next_scene": "dialogue_luna_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "forest_clearing_awakening"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_luna_who": {
+        "title": "Parler à Luna - Son Rôle",
+        "description": {
+            "text": "Luna incline légèrement la tête, un sourire doux aux lèvres.\n\n« Je suis un esprit de la forêt, né de sa magie et de sa vitalité. Mon rôle est de veiller sur ce lieu, de protéger son équilibre et d'accueillir ceux qui s'y perdent, comme vous. Je suis ici depuis très, très longtemps. La forêt est ma maison, et tous ses habitants sont sous ma protection. »",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Êtes-vous la seule gardienne ?",
+                "next_scene": "dialogue_luna_guardian"
+            },
+            {
+                "text": "Que signifie 'protéger l'équilibre' ?",
+                "next_scene": "dialogue_luna_balance"
+            },
+            {
+                "text": "Revenir aux autres questions.",
+                "next_scene": "dialogue_luna_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "forest_clearing_awakening"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_luna_others": {
+        "title": "Parler à Luna - Autres Voyageurs",
+        "description": {
+            "text": "Luna semble réfléchir un instant.\n\n« Les voyageurs sont rares ici. Récemment, un guerier est passé. Il se nommait Kai. Il cherchait quelque chose d'ancien, une forme de pouvoir perdu dans la forêt. Il était déterminé, mais aussi respectueux. Il n'est pas resté longtemps. Peut-être le rencontrerez-vous si vous explorez. »",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Kai ? Que cherchait-il exactement ?",
+                "next_scene": "dialogue_luna_kai"
+            },
+            {
+                "text": "Est-ce dangereux d'explorer seul ?",
+                "next_scene": "dialogue_luna_danger"
+            },
+            {
+                "text": "Revenir aux autres questions.",
+                "next_scene": "dialogue_luna_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "forest_clearing_awakening"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_luna_magic": {
+        "title": "Parler à Luna - La Magie",
+        "description": {
+            "text": "« La magie de cette forêt est vieille comme le monde lui-même », explique Luna. « Elle provient de la terre, des racines des arbres anciens, et de la vie qui y prospère. Elle n'est ni bonne ni mauvaise ; c'est une force naturelle. Ici, elle se manifeste par ces lumières, ces sensations de paix, et... par des esprits comme moi. Elle peut guérir les blessures de l'âme et clarifier les pensées. »\n\nVous vous sentez inexplicablement apaisé.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Pouvez-vous me guider ?",
+                "next_scene": "dialogue_luna_guide"
+            },
+            {
+                "text": "C'est fascinant. Merci de m'avoir expliqué.",
+                "next_scene": "dialogue_luna_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "forest_clearing_awakening"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_luna_arrival": {
+        "title": "Parler à Luna - Votre Arrivée",
+        "description": {
+            "text": "Luna a un regard compatissant.\n\n« Les sentiers de cette forêt sont... particuliers. Ils amènent parfois les gens ici quand ils en ont le plus besoin, ou quand la forêt sent une bonne intention. Je ne sais pas précisément comment vous êtes arrivé, mais votre présence n'est pas un accident. Peut-être avez-vous une question à résoudre, ou un chemin à trouver ? »",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Je ne me souviens de rien...",
+                "next_scene": "dialogue_luna_memory"
+            },
+            {
+                "text": "Peut-être. Je dois réfléchir.",
+                "next_scene": "dialogue_luna_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "forest_clearing_awakening"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_luna_guardian": {
+        "title": "Parler à Luna - Les Gardiens",
+        "description": {
+            "text": "« Je ne suis pas la seule, non », répond Luna. « Chaque partie de la forêt a ses protecteurs : les dryades des vieux chênes, les nymphes des ruisseaux, les esprits des animaux anciens. Nous formons un tout. Mon domaine est cette clairière et ses environs immédiats. C'est pourquoi je vous ai trouvé ici. »",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "La forêt est bien protégée, alors.",
+                "next_scene": "dialogue_luna_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "forest_clearing_awakening"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_luna_balance": {
+        "title": "Parler à Luna - L'Équilibre",
+        "description": {
+            "text": "« L'équilibre, c'est la santé de la forêt », dit Luna gravement. « Cela signifie que la vie et la mort suivent leur cours naturel, que la magie circule librement, et qu'aucune force corruptrice ne vient tout perturber. Mon devoir est de m'assurer que cet équilibre demeure. Un visiteur respectueux comme vous ne pose aucun problème. »",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Je comprends. Je serai respectueux.",
+                "next_scene": "dialogue_luna_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "forest_clearing_awakening"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_luna_kai": {
+        "title": "Parler à Luna - Le Guerrier Kai",
+        "description": {
+            "text": "« Kai cherchait une relique, une source de pouvoir ancien dont parlent les légendes de sa terre natale. Il croyait qu'elle était cachée quelque part dans les profondeurs de la forêt. Je lui ai indiqué les sentiers les plus sûrs, mais je ne connais pas l'emplacement de cette relique. Il était motivé par le désir d'aider son peuple, pas par la cupidité. C'est pourquoi je l'ai aidé. »",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Devrais-je le chercher, à votre avis ?",
+                "next_scene": "dialogue_luna_advice"
+            },
+            {
+                "text": "Je vois. Merci.",
+                "next_scene": "dialogue_luna_others"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "forest_clearing_awakening"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_luna_danger": {
+        "title": "Parler à Luna - Les Dangers",
+        "description": {
+            "text": "« La forêt n'est pas intrinsèquement dangereuse pour ceux qui ont le cœur pur », assure Luna. « Mais elle est vaste et mystérieuse. On peut s'y perdre, ou tomber sur des créatures farouches qui n'aiment pas être dérangées. Restez sur les sentiers clairs, écoutez votre intuition, et soyez poli envers tout ce que vous rencontrez. Si vous restez près de la clairière, vous serez en parfaite sécurité. »",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Merci pour le conseil.",
+                "next_scene": "dialogue_luna_others"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "forest_clearing_awakening"
+            },
+            {
+                "text": "Refuse Luna's guidance and wander into the dark forest alone",
+                "next_scene": "game_over",
+                "effect": null
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_luna_guide": {
+        "title": "Parler à Luna - Un Guide",
+        "description": {
+            "text": "Le visage de Luna s'illumine.\n\n« Bien sûr ! Je serais heureuse de vous guider. Je ne peux pas quitter la clairière très longtemps, mais je peux vous montrer les premiers sentiers et vous bénir pour votre voyage. Ma présence apaisera la forêt autour de vous et éclaircira votre chemin. Êtes-vous prêt ? »",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Oui, s'il vous plaît, guidez-moi.",
+                "next_scene": "dialogue_luna_blessing"
+            },
+            {
+                "text": "Pas tout de suite, merci.",
+                "next_scene": "dialogue_luna_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "forest_clearing_awakening"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_luna_memory": {
+        "title": "Parler à Luna - La Mémoire",
+        "description": {
+            "text": "« Ne vous en faites pas », murmure Luna d'une voix réconfortante. « Parfois, la forêt brouille les souvenirs du monde extérieur pour aider à se concentrer sur l'instant présent. Ils reviendront en temps voulu, quand vous en aurez besoin. Pour l'instant, concentrez-vous sur ce que vous ressentez et sur ce que vous voyez ici. C'est peut-être le message. »\n\nSa présence a un effet calmant immédiat.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Vous avez raison. Je vais me concentrer sur l'ici et maintenant.",
+                "next_scene": "dialogue_luna_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "forest_clearing_awakening"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_luna_advice": {
+        "title": "Parler à Luna - Un Conseil",
+        "description": {
+            "text": "Luna réfléchit un long moment.\n\n« Cela dépend de ce que vous cherchez vous-même. Si vous avez besoin de trouver un but ou de tester votre courage, chercher Kai pourrait être un bon début. Mais n'oubliez pas que votre propre chemin est tout aussi important. La forêt a peut-être quelque chose à vous apprendre à vous, spécifiquement. Écoutez-la. »",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Je vais y réfléchir. Merci, Luna.",
+                "next_scene": "dialogue_luna_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "forest_clearing_awakening"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_luna_blessing": {
+        "title": "Parler à Luna - La Bénédiction",
+        "description": {
+            "text": "Luna lève une main, et une douce lumière argentée émane de sa paume et vous enveloppe.\n\n« Je vous confie la Bénédiction de la Clairière. Elle vous protégera des dangers mineurs, apaisera votre esprit et vous aidera à voir la beauté et la vérité de la forêt. Allez, voyageur. Suivez le sentier qui s'illumine devant vous. Et souvenez-vous, vous êtes toujours le bienvenu ici. »\n\nVous vous sentez revigoré et plein d'une clarté nouvelle.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Merci du fond du cœur, Luna. Au revoir.",
+                "next_scene": "forest_clearing_awakening"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "forest_clearing_awakening"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_kai_greeting": {
+        "title": "Parler à Kai",
+        "description": {
+            "text": "Kai vous dévisage d'un regard perçant, sa détermination palpable dans l'air. Ses cheveux sombres encadrent des traits aiguisés. Il semble vous évaluer avant de parler.\n\nKai : 'Je ne m'attendais pas à trouver quelqu'un d'autre ici. Cette forêt n'est pas un lieu pour les promeneurs. Tu cherches quelque chose ?'",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Qui es-tu ?",
+                "next_scene": "dialogue_kai_who"
+            },
+            {
+                "text": "Que cherches-tu ici ?",
+                "next_scene": "dialogue_kai_seeking"
+            },
+            {
+                "text": "Connais-tu Luna ?",
+                "next_scene": "dialogue_kai_luna"
+            },
+            {
+                "text": "Terminer la conversation",
+                "next_scene": "forest_clearing_awakening"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "forest_clearing_awakening"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_kai_who": {
+        "title": "Parler à Kai - Qui es-tu ?",
+        "description": {
+            "text": "Kai croise les bras, son expression sérieuse ne faiblissant pas.\n\nKai : 'Je m'appelle Kai. Je suis un guerrier. Je ne suis pas ici pour le plaisir. Ma patrie a besoin d'aide, et je cherche un moyen de la sauver. Un pouvoir ancien, dit-on caché dans ces bois. C'est une quête dangereuse.'",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Quel pouvoir ancien ?",
+                "next_scene": "dialogue_kai_power"
+            },
+            {
+                "text": "Pourquoi ta patrie est-elle en danger ?",
+                "next_scene": "dialogue_kai_homeland"
+            },
+            {
+                "text": "Retour aux autres questions",
+                "next_scene": "dialogue_kai_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "forest_clearing_awakening"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_kai_seeking": {
+        "title": "Parler à Kai - Que cherches-tu ?",
+        "description": {
+            "text": "Les yeux de Kai s'illuminent d'une lueur intense.\n\nKai : 'La légende parle d'une source de pouvoir oubliée, scellée ici depuis des siècles. Un pouvoir qui pourrait restaurer l'équilibre, protéger les miens. Je dois le trouver, peu importe le prix. Cette forêt... elle résonne de quelque chose.'",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Comment comptes-tu le trouver ?",
+                "next_scene": "dialogue_kai_plan"
+            },
+            {
+                "text": "Es-tu sûr que ce pouvoir existe ?",
+                "next_scene": "dialogue_kai_doubt"
+            },
+            {
+                "text": "Retour aux autres questions",
+                "next_scene": "dialogue_kai_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "forest_clearing_awakening"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_kai_luna": {
+        "title": "Parler à Kai - Luna",
+        "description": {
+            "text": "Le visage de Kai se durcit légèrement à la mention de l'esprit.\n\nKai : 'Luna. L'esprit gardien. Elle est... protectrice. Trop protectrice, peut-être. Elle voit ce pouvoir ancien comme une menace pour son domaine. Nos objectifs pourraient entrer en conflit. Mais je ne reculerai pas.'",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Tu vas lui faire face ?",
+                "next_scene": "dialogue_kai_conflict"
+            },
+            {
+                "text": "Que sais-tu d'elle ?",
+                "next_scene": "dialogue_kai_lunaknowledge"
+            },
+            {
+                "text": "Retour aux autres questions",
+                "next_scene": "dialogue_kai_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "forest_clearing_awakening"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_kai_power": {
+        "title": "Parler à Kai - Le pouvoir",
+        "description": {
+            "text": "Kai baisse la voix, comme s'il craignait d'être entendu par la forêt elle-même.\n\nKai : 'Les anciens parlent d'une énergie primordiale, une force qui a façonné ces terres. Elle a été scellée pour empêcher qu'elle ne tombe entre de mauvaises mains. Mais maintenant... maintenant, elle pourrait être la seule chose qui puisse sauver mon peuple. Je dois prendre ce risque.'",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "C'est très dangereux.",
+                "next_scene": "dialogue_kai_danger"
+            },
+            {
+                "text": "Retour aux autres questions",
+                "next_scene": "dialogue_kai_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "forest_clearing_awakening"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_kai_homeland": {
+        "title": "Parler à Kai - La patrie",
+        "description": {
+            "text": "Une ombre passe sur le visage de Kai.\n\nKai : 'La sécheresse. La famine. Des ombres qui rôdent aux frontières. Mon peuple souffre. Nos dirigeants sont impuissants. Ce pouvoir ancien... il pourrait purifier les terres, repousser les ténèbres. Je suis leur dernier espoir. Je ne peux pas échouer.'",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Je comprends ta détermination.",
+                "next_scene": "dialogue_kai_determination"
+            },
+            {
+                "text": "Retour aux autres questions",
+                "next_scene": "dialogue_kai_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "forest_clearing_awakening"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_kai_plan": {
+        "title": "Parler à Kai - Le plan",
+        "description": {
+            "text": "Kai sort une vieille carte usée de sa poche.\n\nKai : 'Les anciennes cartes mentionnent un sanctuaire, au cœur de la forêt. Protégé par des énergies que même Luna ne contrôle pas complètement. Je dois traverser les zones les plus profondes, les plus sauvages. Si tu cherches aussi quelque chose... fais attention. Ces bois ne pardonnent pas.'",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Bonne chance, Kai.",
+                "next_scene": "dialogue_kai_farewell"
+            },
+            {
+                "text": "Retour aux autres questions",
+                "next_scene": "dialogue_kai_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "forest_clearing_awakening"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_kai_doubt": {
+        "title": "Parler à Kai - Le doute",
+        "description": {
+            "text": "Kai secoue la tête avec fermeté.\n\nKai : 'Le doute est un luxe que je ne peux pas me permettre. Les signes sont là. La façon dont la forée réagit, les énergies que je ressens. Même si ce n'était qu'une légende... je dois y croire. Parce que sans cette croyance, il n'y a plus d'espoir.'",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Je vois.",
+                "next_scene": "dialogue_kai_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "forest_clearing_awakening"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_kai_conflict": {
+        "title": "Parler à Kai - Le conflit",
+        "description": {
+            "text": "Kai serre les poings.\n\nKai : 'J'espère que non. Luna protège cet endroit, je le respecte. Mais si elle s'oppose à moi... si elle essaie de m'empêcher de sauver mon peuple... alors oui, je lui ferai face. Je ne veux pas de combat, mais je me battrai si je n'ai pas le choix. La survie de ma patrie en dépend.'",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "C'est un choix difficile.",
+                "next_scene": "dialogue_kai_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "forest_clearing_awakening"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_kai_lunaknowledge": {
+        "title": "Parler à Kai - Connaissance de Luna",
+        "description": {
+            "text": "Kai réfléchit un moment.\n\nKai : 'Elle est l'esprit de cette forêt. Ancienne, puissante, bienveillante envers ceux qui respectent son domaine. Mais elle est aussi méfiante envers les étrangers, surtout ceux qui cherchent le pouvoir qu'elle garde. Elle parle avec les arbres, avec les fleurs lumineuses. Elle fait partie de cet endroit.'",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Merci de m'avoir prévenu.",
+                "next_scene": "dialogue_kai_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "forest_clearing_awakening"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_kai_danger": {
+        "title": "Parler à Kai - Le danger",
+        "description": {
+            "text": "Kai vous regarde droit dans les yeux.\n\nKai : 'Je le sais. Mais quel est le plus grand danger ? Affronter l'inconnu pour une chance de salut, ou regarder son peuple souffrir sans rien faire ? Je choisis le combat. Même si cela signifie me perdre moi-même.'",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Je te souhaite du courage.",
+                "next_scene": "dialogue_kai_farewell"
+            },
+            {
+                "text": "Retour aux autres questions",
+                "next_scene": "dialogue_kai_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "forest_clearing_awakening"
+            },
+            {
+                "text": "Ignore Kai's warning and charge recklessly into danger",
+                "next_scene": "game_over",
+                "effect": null
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_kai_determination": {
+        "title": "Parler à Kai - La détermination",
+        "description": {
+            "text": "Un léger sourire, le premier, effleure les lèvres de Kai.\n\nKai : 'Merci. Peu de gens le font. La plupart voient seulement un fou qui court vers sa perte. Mais la détermination... c'est la seule arme qui ne s'émousse jamais. Elle te pousse en avant, même quand tout semble perdu. Ne l'oublie jamais, toi non plus, quel que soit ton chemin.'",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Je n'oublierai pas.",
+                "next_scene": "dialogue_kai_farewell"
+            },
+            {
+                "text": "Retour aux autres questions",
+                "next_scene": "dialogue_kai_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "forest_clearing_awakening"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_kai_farewell": {
+        "title": "Parler à Kai - Adieu",
+        "description": {
+            "text": "Kai hoche la tête avec respect.\n\nKai : 'Notre rencontre était peut-être un signe. Fais attention à toi dans cette forêt. Respecte son esprit, mais ne baisse jamais ta garde. Si nos chemins se croisent à nouveau... j'espère que ce sera sous de meilleurs auspices. Adieu, voyageur.'\n\nKai tourne les talons et disparaît entre les arbres anciens, sa silhouette se fondant dans les ombres de la clairière.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Retourner à la clairière",
+                "next_scene": "forest_clearing_awakening"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "forest_clearing_awakening"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "start": {
+        "title": "Beginning",
+        "description": {
+            "text": "Your adventure begins...",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Begin your journey",
+                "next_scene": "forest_clearing_awakening"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "end": {
+        "title": "Victory - The End",
+        "description": {
+            "text": "Congratulations! You have completed A Brief Encounter. After la quête du pouvoir ancien atteint sa conclusion. le voyageur et kai trouvent ce qu'ils cherchaient (ou comprennent sa vraie nature), et le voyageur part avec un nouveau but., peace has been restored to Résolution et Nouveau Départ. Kai and traveler will remember your heroic deeds. Your legend will be told for generations to come.",
+            "color": "success"
+        },
+        "choices": [],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "game_over": {
+        "title": "Defeat - Game Over",
+        "description": {
+            "text": "Your journey has come to a tragic end. The Darkness has proven too powerful. Perhaps another hero will rise to complete what you could not...",
+            "color": "error"
+        },
+        "choices": [
+            {
+                "text": "Try again from the beginning",
+                "next_scene": "start"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    }
+}

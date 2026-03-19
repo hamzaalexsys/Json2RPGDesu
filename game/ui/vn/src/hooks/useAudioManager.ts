@@ -63,6 +63,13 @@ export const useAudioManager = () => {
     
     preloadedSounds.current.set(src, howl);
   }, [bgmVolume, sfxVolume, voiceVolume]);
+
+  /**
+   * Preload a voice file for faster playback
+   */
+  const preloadVoice = useCallback((src: string) => {
+    preloadAudio(src, 'voice');
+  }, [preloadAudio]);
   
   /**
    * Play background music with optional crossfade

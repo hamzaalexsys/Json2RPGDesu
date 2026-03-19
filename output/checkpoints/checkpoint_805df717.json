@@ -1,0 +1,259 @@
+{
+  "phase": "ONTOLOGY",
+  "progress": 0.3,
+  "timestamp": "2026-01-11T19:26:37.098184",
+  "source_filename": "text_input",
+  "source_hash": "805df717",
+  "full_text": "# A Brief Encounter\n## A Simple Visual Novel Test\n\nLuna is a friendly forest spirit with silver hair and glowing eyes. She is kind and welcoming.\n\nKai is a determined warrior with dark hair and sharp features. He seeks to help his homeland.\n\nThe story takes place in a magical Forest Clearing with ancient trees and glowing flowers.\n\n---\n\nYou wake up in a forest clearing. A spirit named Luna greets you warmly.\n\nLuna says: \"Welcome, traveler! I am Luna, guardian of this forest.\"\n\nYou can ask Luna about the forest, or continue exploring alone.\n\nIf you ask about the forest, Luna explains its magical nature and offers to guide you.\n\nIf you explore alone, you meet Kai, a warrior searching for ancient power.\n\nThe story ends when you either leave the forest with Luna's blessing, or help Kai find what he seeks.\n\n---",
+  "chunks": [
+    {
+      "id": "chunk_6217b28e4789",
+      "content": "# A Brief Encounter\n## A Simple Visual Novel Test\n\nLuna is a friendly forest spirit with silver hair and glowing eyes. She is kind and welcoming.\n\nKai is a determined warrior with dark hair and sharp features. He seeks to help his homeland.\n\nThe story takes place in a magical Forest Clearing with ancient trees and glowing flowers.\n\n---\n\nYou wake up in a forest clearing. A spirit named Luna greets you warmly.\n\nLuna says: \"Welcome, traveler! I am Luna, guardian of this forest.\"\n\nYou can ask Luna about the forest, or continue exploring alone.\n\nIf you ask about the forest, Luna explains its magical nature and offers to guide you.\n\nIf you explore alone, you meet Kai, a warrior searching for ancient power.\n\nThe story ends when you either leave the forest with Luna's blessing, or help Kai find what he seeks.\n\n---",
+      "metadata": {
+        "index": 0
+      }
+    }
+  ],
+  "ontology": {
+    "entities": [
+      {
+        "id": "luna_forest_spirit",
+        "type": "character",
+        "name": "Luna",
+        "aliases": [],
+        "properties": {
+          "description": "A friendly forest spirit with silver hair and glowing eyes. She is kind and welcoming and serves as guardian of the forest.",
+          "importance": "main",
+          "personality": "Kind, welcoming, friendly",
+          "role": "Guardian of the forest, guide",
+          "affiliation": "The magical forest"
+        },
+        "source_quote": "Luna is a friendly forest spirit with silver hair and glowing eyes. She is kind and welcoming."
+      },
+      {
+        "id": "kai_warrior",
+        "type": "character",
+        "name": "Kai",
+        "aliases": [],
+        "properties": {
+          "description": "A determined warrior with dark hair and sharp features who seeks to help his homeland and is searching for ancient power.",
+          "importance": "main",
+          "personality": "Determined",
+          "role": "Warrior, seeker of power",
+          "affiliation": "His homeland"
+        },
+        "source_quote": "Kai is a determined warrior with dark hair and sharp features. He seeks to help his homeland."
+      },
+      {
+        "id": "forest_clearing",
+        "type": "location",
+        "name": "Forest Clearing",
+        "aliases": [],
+        "properties": {
+          "description": "A magical forest clearing with ancient trees and glowing flowers.",
+          "importance": "main",
+          "atmosphere": "Magical, ancient",
+          "connections": "Part of the larger magical forest",
+          "hazards": "None specified"
+        },
+        "source_quote": "The story takes place in a magical Forest Clearing with ancient trees and glowing flowers."
+      },
+      {
+        "id": "magical_forest",
+        "type": "location",
+        "name": "forest",
+        "aliases": [
+          "this forest"
+        ],
+        "properties": {
+          "description": "A magical forest that Luna guards. It is the main setting of the encounter.",
+          "importance": "main",
+          "atmosphere": "Magical",
+          "connections": "Contains the Forest Clearing",
+          "hazards": "None specified"
+        },
+        "source_quote": "\"Welcome, traveler! I am Luna, guardian of this forest.\""
+      },
+      {
+        "id": "ancient_power",
+        "type": "concept",
+        "name": "ancient power",
+        "aliases": [
+          "what he seeks"
+        ],
+        "properties": {
+          "description": "A power or object of ancient origin that Kai is searching for within the forest.",
+          "importance": "supporting",
+          "quest": "Kai's goal is to find this ancient power"
+        },
+        "source_quote": "If you explore alone, you meet Kai, a warrior searching for ancient power."
+      },
+      {
+        "id": "lunas_blessing",
+        "type": "concept",
+        "name": "Luna's blessing",
+        "aliases": [],
+        "properties": {
+          "description": "A blessing bestowed by Luna, the forest spirit, which allows a traveler to leave the forest.",
+          "importance": "minor",
+          "quest": "One possible ending involves receiving this blessing"
+        },
+        "source_quote": "The story ends when you either leave the forest with Luna's blessing..."
+      },
+      {
+        "id": "traveler",
+        "type": "character",
+        "name": "traveler",
+        "aliases": [
+          "you"
+        ],
+        "properties": {
+          "description": "The protagonist or player character who wakes up in the forest clearing.",
+          "importance": "main",
+          "personality": "Determined by player choices",
+          "role": "Traveler, protagonist",
+          "affiliation": "None specified"
+        },
+        "source_quote": "\"Welcome, traveler!\""
+      }
+    ],
+    "relationships": [
+      {
+        "id": "luna_forest_spirit_friend_of_traveler",
+        "source": "luna_forest_spirit",
+        "target": "traveler",
+        "type": "friend_of",
+        "bidirectional": false,
+        "strength": "strong",
+        "metadata": {
+          "description": "Luna greets the traveler warmly and is kind and welcoming.",
+          "conditions": "Traveler must wake up in the forest clearing.",
+          "game_impact": "Luna offers guidance and information about the forest, providing a friendly interaction path."
+        }
+      },
+      {
+        "id": "luna_forest_spirit_guards_magical_forest",
+        "source": "luna_forest_spirit",
+        "target": "magical_forest",
+        "type": "guards",
+        "bidirectional": false,
+        "strength": "strong",
+        "metadata": {
+          "description": "Luna is the guardian of the forest.",
+          "conditions": "None.",
+          "game_impact": "Luna has authority and knowledge over the forest, potentially granting safe passage or blessings."
+        }
+      },
+      {
+        "id": "luna_forest_spirit_located_at_forest_clearing",
+        "source": "luna_forest_spirit",
+        "target": "forest_clearing",
+        "type": "located_at",
+        "bidirectional": false,
+        "strength": "moderate",
+        "metadata": {
+          "description": "Luna greets the traveler in the forest clearing.",
+          "conditions": "Traveler is present in the clearing.",
+          "game_impact": "Luna can be initially encountered in this location."
+        }
+      },
+      {
+        "id": "forest_clearing_part_of_magical_forest",
+        "source": "forest_clearing",
+        "target": "magical_forest",
+        "type": "part_of",
+        "bidirectional": false,
+        "strength": "strong",
+        "metadata": {
+          "description": "The forest clearing is located within the magical forest.",
+          "conditions": "None.",
+          "game_impact": "The clearing is the starting point for exploration of the forest."
+        }
+      },
+      {
+        "id": "kai_warrior_related_to_ancient_power",
+        "source": "kai_warrior",
+        "target": "ancient_power",
+        "type": "related_to",
+        "bidirectional": false,
+        "strength": "strong",
+        "metadata": {
+          "description": "Kai is a warrior searching for ancient power to help his homeland.",
+          "conditions": "Traveler chooses to explore alone instead of talking to Luna.",
+          "game_impact": "Meeting Kai presents an alternate quest path to find the ancient power."
+        }
+      },
+      {
+        "id": "kai_warrior_friend_of_traveler",
+        "source": "kai_warrior",
+        "target": "traveler",
+        "type": "friend_of",
+        "bidirectional": false,
+        "strength": "moderate",
+        "metadata": {
+          "description": "Kai can be met by the traveler if they explore alone, suggesting a cooperative potential.",
+          "conditions": "Traveler must choose to explore alone in the forest.",
+          "game_impact": "Kai provides an alternate companion and quest objective for the traveler."
+        }
+      },
+      {
+        "id": "luna_forest_spirit_created_by_lunas_blessing",
+        "source": "luna_forest_spirit",
+        "target": "lunas_blessing",
+        "type": "created_by",
+        "bidirectional": false,
+        "strength": "strong",
+        "metadata": {
+          "description": "Luna's blessing is a concept granted by Luna.",
+          "conditions": "Traveler must interact positively with Luna and possibly leave the forest with her.",
+          "game_impact": "Receiving Luna's blessing is one possible positive story outcome."
+        }
+      },
+      {
+        "id": "traveler_requires_lunas_blessing",
+        "source": "traveler",
+        "target": "lunas_blessing",
+        "type": "requires",
+        "bidirectional": false,
+        "strength": "moderate",
+        "metadata": {
+          "description": "To leave the forest with Luna's blessing, the traveler must have a positive interaction with Luna.",
+          "conditions": "Traveler must follow the path of asking Luna about the forest and accepting her guidance.",
+          "game_impact": "This is a requirement for one of the story's ending conditions."
+        }
+      },
+      {
+        "id": "traveler_requires_ancient_power",
+        "source": "traveler",
+        "target": "ancient_power",
+        "type": "requires",
+        "bidirectional": false,
+        "strength": "moderate",
+        "metadata": {
+          "description": "To help Kai find the ancient power, the traveler must meet him and presumably aid in the search.",
+          "conditions": "Traveler must choose to explore alone and meet Kai.",
+          "game_impact": "This is a requirement for the alternate story ending where the traveler helps Kai."
+        }
+      }
+    ]
+  },
+  "narrative_structure": {},
+  "scenes": {},
+  "entity_names": {
+    "luna_forest_spirit": "Luna",
+    "kai_warrior": "Kai",
+    "forest_clearing": "Forest Clearing",
+    "magical_forest": "forest",
+    "ancient_power": "ancient power",
+    "lunas_blessing": "Luna's blessing",
+    "traveler": "traveler"
+  },
+  "linking_info": {},
+  "stats": {
+    "original_length": 827,
+    "filtered_length": 817,
+    "chunk_count": 1,
+    "entity_count": 7,
+    "relationship_count": 9
+  }
+}

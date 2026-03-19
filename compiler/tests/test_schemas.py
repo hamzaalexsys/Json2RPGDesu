@@ -209,3 +209,19 @@ class TestStoryValidator:
         # Should have at least one issue about the dangling reference
         assert any("nonexistent" in str(e.message) for e in result.issues)
 
+    def test_terminal_end_scene_allows_empty_choices(self):
+        """Test canonical end scenes can omit menu choices."""
+        story = {
+            "config": {},
+            "start": {
+                "description": {"text": "Start", "color": "dialogue"},
+                "choices": [{"text": "Finish", "next_scene": "end"}],
+            },
+            "end": {
+                "description": {"text": "The story ends.", "color": "system"},
+                "choices": [],
+            },
+        }
+        result = validate_story_json(story)
+        assert result.is_valid
+

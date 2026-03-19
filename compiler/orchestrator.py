@@ -12,6 +12,8 @@ Enhanced with:
 
 import asyncio
 import json
+import os
+import re
 from datetime import datetime
 from enum import Enum, auto
 from pathlib import Path
@@ -54,6 +56,8 @@ from compiler.validation import (
 )
 from compiler.stitcher import StoryAssembler, StoryOptimizer
 from compiler.stitcher.integrator import SceneIntegrator, LinkingInfo
+from compiler.schemas.game_schema import AssetManifest
+from compiler.schemas.game_schema import AssetManifest
 
 # Import new quest and context systems
 from compiler.quest.spine import QuestSpine, QuestContext
@@ -65,6 +69,11 @@ from compiler.context.distributor import ContextDistributor
 from compiler.budget import CompilerBudget, BudgetExceededError
 
 logger = get_logger(__name__)
+
+
+CHARACTER_ENTITY_TYPES = {"person", "character", "protagonist", "antagonist", "npc"}
+LOCATION_ENTITY_TYPES = {"location", "place", "room", "area"}
+TERMINAL_SCENE_IDS = {"end", "game_over"}
 
 
 class PipelinePhase(Enum):
@@ -258,8 +267,460 @@ class Orchestrator:
         # Source tracking for checkpoints
         self._source_filename: str = ""
 
+        # Generated VN assets to merge back into canonical story output
+        self._generated_character_assets: Dict[str, Any] = {}
+        self._generated_location_assets: Dict[str, Any] = {}
+        self._generated_ui_assets: Dict[str, Any] = {}
+        self._generated_audio_assets: Dict[str, Any] = {}
+        self._generated_style_guide: Dict[str, Any] = {}
+        self._generated_asset_manifest: Optional[AssetManifest] = None
+        self._generated_asset_manifest_path: str = ""
+        self._generated_asset_provenance: Dict[str, Dict[str, Any]] = {}
+        self._scene_asset_plan: Dict[str, Any] = {}
+        self._visual_style_guide: Dict[str, Any] = {}
+        self._visual_asset_requirements: Dict[str, Any] = {
+            "characters": {},
+            "locations": {},
+            "cg_scenes": {},
+            "story_references": [],
+        }
+
     
     # ==================== Checkpointing Methods ====================
+
+    @staticmethod
+    def _character_entity_types() -> set[str]:
+        """Entity types that should be treated as VN characters/NPCs."""
+        return {"person", "character", "protagonist", "antagonist", "npc"}
+
+    def _is_character_entity(self, entity: Dict[str, Any]) -> bool:
+        """Return True when an ontology entity should be treated as a character."""
+        return str(entity.get("type", "")).lower() in self._character_entity_types()
+
+    @staticmethod
+    def _safe_entity_id(entity: Dict[str, Any]) -> str:
+        """Return a stable entity identifier that matches scene references."""
+        entity_id = str(entity.get("id") or "").strip()
+        if entity_id:
+            return entity_id
+        return str(entity.get("name", "")).strip().lower().replace(" ", "_")
+
+    @staticmethod
+    def _copy_scene_payload(scene: Dict[str, Any]) -> Dict[str, Any]:
+        """Deep-copy a generated scene payload while dropping only the external id field."""
+        copied = json.loads(json.dumps(scene))
+        copied.pop("id", None)
+        return copied
+
+    @staticmethod
+    def _slugify(value: str, fallback: str = "story") -> str:
+        """Create a stable ASCII-ish identifier for filenames and manifest ids."""
+        slug = re.sub(r"[^a-z0-9]+", "_", str(value).strip().lower()).strip("_")
+        return slug or fallback
+
+    @staticmethod
+    def _description_text(scene: Dict[str, Any]) -> str:
+        """Return the scene description as plain text."""
+        description = scene.get("description", {})
+        if isinstance(description, dict):
+            return str(description.get("text", "")).strip()
+        if isinstance(description, str):
+            return description.strip()
+        return ""
+
+    @staticmethod
+    def _normalize_name_for_lookup(value: str) -> str:
+        """Normalize freeform names so dialogue prefixes can be matched to entity ids."""
+        return re.sub(r"[^a-z0-9]+", "", str(value).strip().lower())
+
+    def _location_entities(self) -> List[Dict[str, Any]]:
+        """Return ontology entities that should be treated as locations."""
+        return [
+            entity
+            for entity in self._ontology.get("entities", [])
+            if str(entity.get("type", "")).lower() in LOCATION_ENTITY_TYPES
+        ]
+
+    def _character_entities(self) -> List[Dict[str, Any]]:
+        """Return ontology entities that should be treated as VN characters."""
+        return [
+            entity
+            for entity in self._ontology.get("entities", [])
+            if self._is_character_entity(entity)
+        ]
+
+    def _character_id_from_dialogue_scene(
+        self,
+        scene_id: str,
+        character_ids: Optional[List[str]] = None,
+    ) -> Optional[str]:
+        """Infer the character id from a dialogue scene id like dialogue_luna_greeting."""
+        candidate_ids = character_ids or [self._safe_entity_id(entity) for entity in self._character_entities()]
+        for char_id in sorted({cid for cid in candidate_ids if cid}, key=len, reverse=True):
+            if scene_id.startswith(f"dialogue_{char_id}"):
+                return char_id
+        return None
+
+    def _infer_speaker_from_text(
+        self,
+        scene: Dict[str, Any],
+        normalized_name_to_id: Dict[str, str],
+    ) -> Optional[str]:
+        """Infer the speaker from dialogue metadata or a leading `Name:` prefix."""
+        metadata = scene.get("metadata", {}) or {}
+        npc_id = metadata.get("npc_id")
+        if isinstance(npc_id, str) and npc_id:
+            return npc_id
+
+        description_text = self._description_text(scene)
+        if not description_text:
+            return None
+
+        match = re.match(r"^\s*([^\n:]{1,80})\s*:\s*[\"'“”‘’]?", description_text)
+        if not match:
+            return None
+
+        normalized_name = self._normalize_name_for_lookup(match.group(1))
+        return normalized_name_to_id.get(normalized_name)
+
+    @staticmethod
+    def _infer_expression_from_text(text: str, fallback: str = "neutral") -> str:
+        """Infer a VN expression from descriptive text using lightweight heuristics."""
+        lowered = text.lower()
+        expression_keywords = [
+            ("surprised", ("surprised", "astonished", "shocked", "wide eyes")),
+            ("angry", ("angry", "furious", "furrowed brows", "fierce")),
+            ("sad", ("sad", "sorrow", "weary", "lost", "melanch", "downcast")),
+            ("thinking", ("thoughtful", "thinking", "wonder", "consider", "contemplat")),
+            ("happy", ("smile", "smiling", "joy", "welcome", "gentle", "peaceful", "kind")),
+        ]
+        for expression, keywords in expression_keywords:
+            if any(keyword in lowered for keyword in keywords):
+                return expression
+        return fallback or "neutral"
+
+    @staticmethod
+    def _assign_character_positions(characters: List[str], speaker: Optional[str] = None) -> Dict[str, str]:
+        """Assign stable VN positions for the visible cast."""
+        ordered: List[str] = []
+        if speaker and speaker in characters:
+            ordered.append(speaker)
+        for character_id in characters:
+            if character_id not in ordered:
+                ordered.append(character_id)
+
+        layouts = {
+            1: ["center"],
+            2: ["left", "right"],
+            3: ["left", "center", "right"],
+            4: ["far_left", "left", "right", "far_right"],
+            5: ["far_left", "left", "center", "right", "far_right"],
+        }
+        slots = layouts.get(len(ordered), layouts[5])
+        return {character_id: slots[idx] for idx, character_id in enumerate(ordered[: len(slots)])}
+
+    def _infer_background_variant(self, scene: Dict[str, Any]) -> str:
+        """Infer a reusable location variant for the scene background."""
+        assets = scene.get("assets", {})
+        if isinstance(assets, dict):
+            explicit_variant = assets.get("background_variant")
+            if isinstance(explicit_variant, str) and explicit_variant:
+                return explicit_variant
+
+        search_space = " ".join(
+            [
+                str(scene.get("title", "")),
+                self._description_text(scene),
+            ]
+        ).lower()
+
+        if any(keyword in search_space for keyword in ("moonlit", "night", "starlit", "midnight")):
+            return "night"
+        if any(keyword in search_space for keyword in ("sunset", "evening", "dusk", "golden hour")):
+            return "evening"
+        if any(keyword in search_space for keyword in ("dawn", "sunrise", "morning")):
+            return "day"
+        return "default"
+
+    def _plan_visual_scene_metadata(self) -> None:
+        """Populate canonical VN scene fields before asset generation/export."""
+        if not self._scenes:
+            return
+
+        config = self._scenes.setdefault("config", {})
+        max_characters = max(1, int(config.get("max_characters_on_screen", 3) or 3))
+        character_entities = self._character_entities()
+        character_by_id = {self._safe_entity_id(entity): entity for entity in character_entities}
+        normalized_name_to_id: Dict[str, str] = {}
+        for character_id, entity in character_by_id.items():
+            display_name = str(entity.get("name", "")).strip()
+            for candidate in [display_name, character_id.replace("_", " ")]:
+                normalized = self._normalize_name_for_lookup(candidate)
+                if normalized:
+                    normalized_name_to_id.setdefault(normalized, character_id)
+
+        location_scene_map = self._linking_info.get("location_to_scene", {}) or {}
+        location_npcs = self._build_location_to_npcs()
+        npc_locations = self._build_npc_locations()
+        scene_location_cache: Dict[str, str] = {}
+        scene_asset_plan: Dict[str, Any] = {}
+
+        def resolve_location(scene_id: str, trail: Optional[set[str]] = None) -> Optional[str]:
+            if scene_id in scene_location_cache:
+                return scene_location_cache[scene_id]
+
+            if trail is None:
+                trail = set()
+            if scene_id in trail:
+                return None
+            trail.add(scene_id)
+
+            scene = self._scenes.get(scene_id, {})
+            if not isinstance(scene, dict):
+                return None
+
+            metadata = scene.get("metadata", {}) or {}
+            location_id = scene.get("location_id") or metadata.get("location_id")
+            if not location_id:
+                location_scene = metadata.get("location_scene") or metadata.get("return_scene")
+                if isinstance(location_scene, str) and location_scene:
+                    location_id = resolve_location(location_scene, trail)
+
+            if not location_id and scene_id == "start":
+                for choice in scene.get("choices", []):
+                    next_scene = choice.get("next_scene")
+                    if isinstance(next_scene, str) and next_scene:
+                        location_id = resolve_location(next_scene, trail)
+                        if location_id:
+                            break
+
+            if not location_id:
+                for candidate_location_id, first_scene_id in location_scene_map.items():
+                    if scene_id == first_scene_id or scene_id.startswith(f"{candidate_location_id}_"):
+                        location_id = candidate_location_id
+                        break
+
+            if not location_id and scene_id.startswith("dialogue_"):
+                npc_id = metadata.get("npc_id") or self._character_id_from_dialogue_scene(
+                    scene_id,
+                    list(character_by_id.keys()),
+                )
+                if npc_id:
+                    location_id = npc_locations.get(npc_id)
+
+            if location_id:
+                scene_location_cache[scene_id] = location_id
+            return location_id
+
+        for scene_id, scene in self._scenes.items():
+            if scene_id == "config" or not isinstance(scene, dict):
+                continue
+
+            metadata = scene.setdefault("metadata", {})
+            if not isinstance(metadata, dict):
+                metadata = {}
+                scene["metadata"] = metadata
+
+            location_id = scene.get("location_id") or resolve_location(scene_id)
+            if location_id:
+                scene["location_id"] = location_id
+                metadata.setdefault("location_id", location_id)
+
+            scene.setdefault("transition_type", config.get("default_transition", "fade"))
+
+            description_text = self._description_text(scene)
+            speaker = scene.get("speaker")
+            if not speaker:
+                speaker = self._infer_speaker_from_text(scene, normalized_name_to_id)
+                if speaker:
+                    scene["speaker"] = speaker
+
+            if description_text:
+                scene["speaker_expression"] = scene.get("speaker_expression") or self._infer_expression_from_text(
+                    description_text,
+                    "neutral",
+                )
+            else:
+                scene.setdefault("speaker_expression", "neutral")
+
+            existing_visible = [cid for cid in scene.get("characters_visible", []) if isinstance(cid, str) and cid]
+            visible_characters: List[str] = []
+
+            def add_visible(character_id: Optional[str]) -> None:
+                if (
+                    isinstance(character_id, str)
+                    and character_id
+                    and character_id in character_by_id
+                    and character_id not in visible_characters
+                ):
+                    visible_characters.append(character_id)
+
+            for character_id in existing_visible:
+                add_visible(character_id)
+            add_visible(speaker)
+
+            for character_id in scene.get("npcs", []) or []:
+                add_visible(character_id)
+
+            if location_id:
+                for character_id in location_npcs.get(location_id, []):
+                    add_visible(character_id)
+
+            normalized_text = self._normalize_name_for_lookup(description_text)
+            for normalized_name, character_id in normalized_name_to_id.items():
+                if normalized_name and normalized_name in normalized_text:
+                    add_visible(character_id)
+
+            if visible_characters:
+                scene["characters_visible"] = visible_characters[:max_characters]
+
+            if not scene.get("npcs") and location_id:
+                npcs_here = location_npcs.get(location_id, [])
+                if npcs_here:
+                    scene["npcs"] = npcs_here[:max_characters]
+
+            if not scene.get("character_positions") and scene.get("characters_visible"):
+                scene["character_positions"] = self._assign_character_positions(
+                    scene["characters_visible"][:max_characters],
+                    speaker=speaker if isinstance(speaker, str) else None,
+                )
+
+            character_expressions = scene.get("character_expressions", {})
+            if not isinstance(character_expressions, dict):
+                character_expressions = {}
+
+            if isinstance(speaker, str) and speaker:
+                character_expressions.setdefault(speaker, scene.get("speaker_expression", "neutral"))
+
+            for character_id in scene.get("characters_visible", []) or []:
+                default_expression = scene.get("speaker_expression", "neutral") if character_id == speaker else "neutral"
+                character_expressions.setdefault(character_id, default_expression)
+
+            if character_expressions:
+                scene["character_expressions"] = character_expressions
+
+            if scene_id not in TERMINAL_SCENE_IDS and location_id:
+                assets = scene.get("assets", {})
+                if not isinstance(assets, dict):
+                    assets = {}
+                assets.setdefault("background_variant", self._infer_background_variant(scene))
+                scene["assets"] = assets
+
+            scene_asset_plan[scene_id] = {
+                "location_id": scene.get("location_id"),
+                "background_variant": (scene.get("assets", {}) or {}).get("background_variant", "default"),
+                "speaker": scene.get("speaker"),
+                "speaker_expression": scene.get("speaker_expression", "neutral"),
+                "characters_visible": list(scene.get("characters_visible", []) or []),
+                "character_positions": dict(scene.get("character_positions", {}) or {}),
+                "character_expressions": dict(scene.get("character_expressions", {}) or {}),
+                "cg_image": scene.get("cg_image"),
+            }
+
+        self._scene_asset_plan = scene_asset_plan
+
+    def _collect_story_reference_images(self) -> List[str]:
+        """Collect optional story-level reference images for style guidance."""
+        references: List[str] = []
+
+        def collect(value: Any) -> None:
+            if isinstance(value, str) and value and value not in references:
+                references.append(value)
+            elif isinstance(value, list):
+                for item in value:
+                    collect(item)
+
+        collect((self._narrative_structure or {}).get("style_references"))
+        collect((self._narrative_structure or {}).get("story_references"))
+        collect((self._scenes.get("config", {}) or {}).get("style_references"))
+        return references
+
+    def _build_visual_asset_requirements(self) -> Dict[str, Any]:
+        """Derive the minimal reusable asset set required by the current scene plan."""
+        story_references = self._collect_story_reference_images()
+        character_entities = {self._safe_entity_id(entity): entity for entity in self._character_entities()}
+        location_entities = {self._safe_entity_id(entity): entity for entity in self._location_entities()}
+
+        requirements: Dict[str, Any] = {
+            "characters": {},
+            "locations": {},
+            "cg_scenes": {},
+            "story_references": list(story_references),
+        }
+
+        def merge_references(*reference_groups: Any) -> List[str]:
+            merged: List[str] = []
+            for group in reference_groups:
+                if isinstance(group, list):
+                    for value in group:
+                        if isinstance(value, str) and value and value not in merged:
+                            merged.append(value)
+            return merged
+
+        for scene_id, scene in self._scenes.items():
+            if scene_id == "config" or not isinstance(scene, dict):
+                continue
+
+            location_id = scene.get("location_id")
+            if isinstance(location_id, str) and location_id:
+                location_entity = location_entities.get(location_id, {})
+                location_requirement = requirements["locations"].setdefault(
+                    location_id,
+                    {
+                        "id": location_id,
+                        "name": location_entity.get("name", self._entity_names.get(location_id, location_id.replace("_", " ").title())),
+                        "description": location_entity.get("description", ""),
+                        "mood": "neutral",
+                        "environment_type": location_entity.get("subtype", "location"),
+                        "variants": set(),
+                        "references": merge_references(story_references, location_entity.get("references", [])),
+                    },
+                )
+                background_variant = (scene.get("assets", {}) or {}).get("background_variant", "default")
+                location_requirement["variants"].add(background_variant or "default")
+
+            visible_characters = list(scene.get("characters_visible", []) or [])
+            speaker = scene.get("speaker")
+            if isinstance(speaker, str) and speaker and speaker not in visible_characters:
+                visible_characters.append(speaker)
+
+            for character_id in visible_characters:
+                if not isinstance(character_id, str) or not character_id:
+                    continue
+                character_entity = character_entities.get(character_id, {})
+                character_requirement = requirements["characters"].setdefault(
+                    character_id,
+                    {
+                        "id": character_id,
+                        "name": character_entity.get("name", self._entity_names.get(character_id, character_id.replace("_", " ").title())),
+                        "description": character_entity.get("description", ""),
+                        "expressions": set(),
+                        "references": merge_references(story_references, character_entity.get("references", [])),
+                    },
+                )
+                expression = (
+                    (scene.get("character_expressions", {}) or {}).get(character_id)
+                    or scene.get("speaker_expression")
+                    or "neutral"
+                )
+                character_requirement["expressions"].add(expression)
+
+        for character_requirement in requirements["characters"].values():
+            character_requirement["expressions"] = sorted(
+                expression for expression in character_requirement["expressions"] if expression
+            )
+            if not character_requirement["expressions"]:
+                character_requirement["expressions"] = ["neutral"]
+
+        for location_requirement in requirements["locations"].values():
+            location_requirement["variants"] = sorted(
+                variant for variant in location_requirement["variants"] if variant
+            )
+            if not location_requirement["variants"]:
+                location_requirement["variants"] = ["default"]
+
+        self._visual_asset_requirements = requirements
+        return requirements
     
     def _save_checkpoint(self, phase: str) -> None:
         """
@@ -707,7 +1168,7 @@ class Orchestrator:
                 "Total text characters": f"{len(filtered_text):,}",
                 "Avg chunk size": f"{len(filtered_text) // max(len(self._chunks), 1):,} chars",
                 "Estimated time": self._estimate_time(len(self._chunks), 0, "entity_extraction"),
-                "Processing": "Entity extraction → Relationship mapping"
+                "Processing": "Entity extraction -> Relationship mapping"
             })
             
             await self._extract_ontology(filtered_text)
@@ -839,28 +1300,33 @@ class Orchestrator:
         else:
             logger.info("Skipping accuracy verification (disabled in config)")
         
-        # Phase 7: Asset Generation (Visual Novel)
-        if self.config.image_gen.enabled or self.config.sound_gen.enabled:
-            self._update_state(PipelinePhase.ASSET_GENERATION, 0.75, "Generating Visual Novel assets...")
-            await self._generate_vn_assets()
-        else:
-            logger.info("Skipping asset generation (disabled in config)")
-        
-        # Phase 8: Validation
-        self._update_state(PipelinePhase.VALIDATION, 0.82, "Validating story graph...")
+        # Phase 7: Validation
+        self._update_state(PipelinePhase.VALIDATION, 0.78, "Validating story graph...")
         
         validation_result = self._validate_story()
         
-        # Phase 9: Repair (if needed)
+        # Phase 8: Repair (if needed)
         if not validation_result["valid"]:
-            self._update_state(PipelinePhase.REPAIR, 0.85, "Repairing issues...")
+            self._update_state(PipelinePhase.REPAIR, 0.82, "Repairing issues...")
             await self._repair_issues()
             
             # Re-validate
             validation_result = self._validate_story()
         
+        logger.info("Planning canonical Visual Novel scene flow...")
+        self._plan_visual_novel_scenes()
+        self._visual_asset_requirements = self._build_scene_asset_requirements()
+        self.state.stats["visual_asset_requirements"] = self._visual_asset_requirements
+
+        # Phase 9: Asset Generation (Visual Novel)
+        if self.config.image_gen.enabled or self.config.sound_gen.enabled:
+            self._update_state(PipelinePhase.ASSET_GENERATION, 0.88, "Generating Visual Novel assets...")
+            await self._generate_vn_assets()
+        else:
+            logger.info("Skipping asset generation (disabled in config)")
+
         # Phase 10: Assembly with Coverage Check
-        self._update_state(PipelinePhase.ASSEMBLY, 0.90, "Assembling final story...")
+        self._update_state(PipelinePhase.ASSEMBLY, 0.92, "Assembling final story...")
         
         # Check coverage
         coverage_report = self._get_coverage_report()
@@ -879,6 +1345,7 @@ class Orchestrator:
         logger.info("Running story optimizer...")
         optimizer = StoryOptimizer()
         optimized_story = optimizer.optimize(assembly_result["story"])
+        optimized_story = self._merge_generated_assets_into_story(optimized_story)
         
         # Complete
         self.state.phase = PipelinePhase.COMPLETE
@@ -896,7 +1363,9 @@ class Orchestrator:
         logger.info(f"Entities extracted: {self.state.stats.get('entity_count', 0)}")
         logger.info(f"Relationships mapped: {self.state.stats.get('relationship_count', 0)}")
         logger.info(f"Book coverage: {coverage_report['coverage_percent']:.1f}%")
-        logger.info(f"Success: {assembly_result['valid']}")
+        live_image_guard_failed = any("Live image asset validation failed" in error for error in self.state.errors)
+        compilation_success = assembly_result["valid"] and not live_image_guard_failed
+        logger.info(f"Success: {compilation_success}")
         
         # Log budget summary
         logger.info(self._budget.get_summary())
@@ -905,11 +1374,28 @@ class Orchestrator:
             logger.warning(f"Remaining issues: {len(assembly_result['issues'])}")
         
         # Clear checkpoint on successful completion
-        if assembly_result["valid"]:
+        if compilation_success:
             self._clear_checkpoint()
+
+        issues = list(assembly_result["issues"])
+        if live_image_guard_failed:
+            live_image_message = next(
+                (
+                    error
+                    for error in self.state.errors
+                    if isinstance(error, str) and error.startswith("Live image asset validation failed")
+                ),
+                "Live image asset validation failed: asset manifest did not confirm live image coverage.",
+            )
+            issues.append({
+                "type": "asset_validation",
+                "scene_id": "<assets>",
+                "message": live_image_message,
+                "auto_fixable": False,
+            })
         
         return {
-            "success": assembly_result["valid"],
+            "success": compilation_success,
             "story": optimized_story,
             "stats": {
                 **self.state.stats,
@@ -919,7 +1405,7 @@ class Orchestrator:
                 "accuracy_report": self._accuracy_report.to_dict() if self._accuracy_report else None,
                 "budget": self._budget.to_dict()
             },
-            "issues": assembly_result["issues"],
+            "issues": issues,
             "warnings": self.state.warnings
         }
     
@@ -1098,8 +1584,14 @@ class Orchestrator:
         logger.debug("  - Combat Designer Agent initialized")
         
         # Get entities from ontology
-        locations = [e for e in self._ontology.get("entities", []) if e.get("type") == "location"]
-        characters = [e for e in self._ontology.get("entities", []) if e.get("type") == "character"]
+        locations = [
+            e for e in self._ontology.get("entities", [])
+            if e.get("type") in LOCATION_ENTITY_TYPES
+        ]
+        characters = [
+            e for e in self._ontology.get("entities", [])
+            if e.get("type") in CHARACTER_ENTITY_TYPES
+        ]
         enemies = [e for e in self._ontology.get("entities", []) if e.get("type") == "enemy"]
         
         logger.info(f"Found {len(locations)} locations, {len(characters)} characters, {len(enemies)} enemies")
@@ -1175,11 +1667,12 @@ class Orchestrator:
                 
                 for scene in scenes_created:
                     scene_id = scene["id"]
-                    self._scenes[scene_id] = {
-                        "title": scene.get("title"),
-                        "description": scene["description"],
-                        "choices": scene["choices"]
-                    }
+                    scene_payload = self._copy_scene_payload(scene)
+                    scene_payload.setdefault("metadata", {})
+                    scene_payload["metadata"].setdefault("location_id", loc_id)
+                    if npcs_here and not scene_payload.get("npcs"):
+                        scene_payload["npcs"] = list(npcs_here)
+                    self._scenes[scene_id] = scene_payload
                     logger.debug(f"    + Scene: {scene_id}")
                     
                     if first_location_scene is None:
@@ -1234,11 +1727,15 @@ class Orchestrator:
                     
                     for scene in dialogue_scenes:
                         scene_id = scene["id"]
-                        self._scenes[scene_id] = {
-                            "title": scene.get("title"),
-                            "description": scene["description"],
-                            "choices": scene["choices"]
-                        }
+                        scene_payload = self._copy_scene_payload(scene)
+                        scene_payload.setdefault("metadata", {})
+                        scene_payload["metadata"].setdefault("npc_id", char_id)
+                        scene_payload["metadata"].setdefault("location_id", loc_id)
+                        scene_payload["metadata"].setdefault("location_scene", return_scene_id)
+                        scene_payload.setdefault("speaker", char_id)
+                        if not scene_payload.get("npcs"):
+                            scene_payload["npcs"] = [char_id]
+                        self._scenes[scene_id] = scene_payload
                         logger.debug(f"      + Dialogue: {scene_id}")
                         
                         # Track first dialogue scene
@@ -1529,7 +2026,7 @@ class Orchestrator:
                 target = rel.get("target", "")
                 # Check if source is a character
                 entity = next((e for e in self._ontology.get("entities", []) if e["id"] == source), None)
-                if entity and entity.get("type") == "character":
+                if entity and entity.get("type") in CHARACTER_ENTITY_TYPES:
                     if target not in result:
                         result[target] = []
                     if source not in result[target]:
@@ -1560,7 +2057,7 @@ class Orchestrator:
                 source = rel.get("source", "")
                 target = rel.get("target", "")
                 entity = next((e for e in self._ontology.get("entities", []) if e["id"] == source), None)
-                if entity and entity.get("type") == "character":
+                if entity and entity.get("type") in CHARACTER_ENTITY_TYPES:
                     result[source] = target
         return result
     
@@ -1704,6 +2201,411 @@ class Orchestrator:
                     return valid_id
         
         return "end"
+
+    @staticmethod
+    def _unique_preserve_order(values: List[str]) -> List[str]:
+        """Return unique strings while keeping their first-seen order."""
+        seen: set[str] = set()
+        ordered: List[str] = []
+        for value in values:
+            if not isinstance(value, str) or not value or value in seen:
+                continue
+            seen.add(value)
+            ordered.append(value)
+        return ordered
+
+    def _character_entities_by_id(self) -> Dict[str, Dict[str, Any]]:
+        """Return all character-like ontology entities keyed by stable id."""
+        entities: Dict[str, Dict[str, Any]] = {}
+        for entity in self._ontology.get("entities", []):
+            if entity.get("type") in CHARACTER_ENTITY_TYPES:
+                entities[self._safe_entity_id(entity)] = entity
+        return entities
+
+    def _location_entities_by_id(self) -> Dict[str, Dict[str, Any]]:
+        """Return all location-like ontology entities keyed by stable id."""
+        entities: Dict[str, Dict[str, Any]] = {}
+        for entity in self._ontology.get("entities", []):
+            if entity.get("type") in LOCATION_ENTITY_TYPES:
+                entities[self._safe_entity_id(entity)] = entity
+        return entities
+
+    def _build_character_name_index(self) -> Dict[str, str]:
+        """Return a lowercase display-name -> character-id index."""
+        index: Dict[str, str] = {}
+        for char_id, entity in self._character_entities_by_id().items():
+            display_name = str(entity.get("name") or self._entity_names.get(char_id) or char_id).strip()
+            if display_name:
+                index[display_name.lower()] = char_id
+        return index
+
+    def _extract_character_mentions(self, text: str, name_index: Dict[str, str]) -> List[str]:
+        """Find explicit character-name mentions inside scene text."""
+        haystack = text.lower()
+        mentions: List[str] = []
+        for display_name, char_id in name_index.items():
+            pattern = rf"\b{re.escape(display_name)}\b"
+            if re.search(pattern, haystack):
+                mentions.append(char_id)
+        return self._unique_preserve_order(mentions)
+
+    def _infer_speaker_id(
+        self,
+        scene_id: str,
+        scene: Dict[str, Any],
+        name_index: Dict[str, str],
+    ) -> str:
+        """Infer the current speaker from canonical fields, metadata, or dialogue text."""
+        explicit = scene.get("speaker")
+        if isinstance(explicit, str) and explicit:
+            return explicit
+
+        metadata = scene.get("metadata", {}) or {}
+        npc_id = metadata.get("npc_id")
+        if isinstance(npc_id, str) and npc_id:
+            return npc_id
+
+        if scene_id.startswith("dialogue_"):
+            for char_id in self._character_entities_by_id().keys():
+                if scene_id.startswith(f"dialogue_{char_id}"):
+                    return char_id
+
+        description = scene.get("description", {}) or {}
+        text = description.get("text", "") if isinstance(description, dict) else str(description)
+        match = re.match(r"\s*([^:\n]{1,60})\s*:", text)
+        if match:
+            speaker_name = match.group(1).strip().lower()
+            if speaker_name in name_index:
+                return name_index[speaker_name]
+
+        npcs = [
+            npc_id
+            for npc_id in scene.get("npcs", []) or []
+            if isinstance(npc_id, str) and npc_id
+        ]
+        if len(npcs) == 1:
+            return npcs[0]
+
+        mentions = self._extract_character_mentions(text, name_index)
+        if len(mentions) == 1:
+            return mentions[0]
+
+        return ""
+
+    @staticmethod
+    def _infer_expression_from_text(text: str) -> str:
+        """Best-effort expression inference from dialogue or narration text."""
+        haystack = text.lower()
+        keyword_map = [
+            ("sad", ["sad", "weary", "melancholic", "sorrow", "lost", "tragic", "downcast"]),
+            ("thinking", ["think", "thoughtful", "wonder", "ponder", "consider", "contemplate"]),
+            ("surprised", ["surprised", "startled", "shocked", "suddenly", "wide eyes"]),
+            ("angry", ["angry", "furious", "glare", "fierce", "snapped", "tense"]),
+            ("embarrassed", ["blush", "shy", "embarrassed", "awkward"]),
+            ("happy", ["smile", "smiling", "welcome", "joy", "gentle", "kind", "peaceful", "bright"]),
+        ]
+        for expression, keywords in keyword_map:
+            if any(keyword in haystack for keyword in keywords):
+                return expression
+        return "neutral"
+
+    @staticmethod
+    def _infer_background_variant(scene: Dict[str, Any]) -> str:
+        """Infer a reusable background variant from scene text."""
+        assets = scene.get("assets", {}) or {}
+        if isinstance(assets, dict):
+            existing = assets.get("background_variant")
+            if isinstance(existing, str) and existing:
+                return existing
+
+        description = scene.get("description", {}) or {}
+        text = description.get("text", "") if isinstance(description, dict) else str(description)
+        haystack = f"{scene.get('title', '')} {text}".lower()
+
+        if any(keyword in haystack for keyword in ["moon", "moonlit", "night", "star", "midnight"]):
+            return "night"
+        if any(keyword in haystack for keyword in ["evening", "sunset", "dusk", "golden hour"]):
+            return "evening"
+        if any(keyword in haystack for keyword in ["dawn", "morning", "day", "sunlit"]):
+            return "day"
+        return "default"
+
+    @staticmethod
+    def _assign_character_positions(characters_visible: List[str], speaker: str = "") -> Dict[str, str]:
+        """Assign simple left/center/right staging for visible characters."""
+        visible = [char_id for char_id in characters_visible if isinstance(char_id, str) and char_id]
+        if not visible:
+            return {}
+
+        if len(visible) == 1:
+            return {visible[0]: "center"}
+
+        ordered = visible[:]
+        if speaker and speaker in ordered:
+            ordered.remove(speaker)
+            if len(visible) == 2:
+                ordered = [speaker, *ordered]
+            else:
+                ordered = [ordered[0], speaker, *ordered[1:]]
+
+        slots = ["left", "center", "right"]
+        return {
+            char_id: slots[min(index, len(slots) - 1)]
+            for index, char_id in enumerate(ordered[: len(slots)])
+        }
+
+    def _infer_scene_location(
+        self,
+        scene_id: str,
+        scene: Dict[str, Any],
+        scene_locations: Dict[str, str],
+        npc_locations: Dict[str, str],
+        ordered_location_ids: List[str],
+    ) -> str:
+        """Infer the most likely location for a scene."""
+        explicit = scene.get("location_id")
+        if isinstance(explicit, str) and explicit:
+            return explicit
+
+        metadata = scene.get("metadata", {}) or {}
+        metadata_location = metadata.get("location_id")
+        if isinstance(metadata_location, str) and metadata_location:
+            return metadata_location
+
+        for location_id in ordered_location_ids:
+            if scene_id == location_id or scene_id.startswith(f"{location_id}_"):
+                return location_id
+
+        for key in ["location_scene", "return_scene"]:
+            location_scene_id = metadata.get(key)
+            if not isinstance(location_scene_id, str) or not location_scene_id:
+                continue
+            if location_scene_id in scene_locations:
+                return scene_locations[location_scene_id]
+            for location_id in ordered_location_ids:
+                if location_scene_id == location_id or location_scene_id.startswith(f"{location_id}_"):
+                    return location_id
+
+        speaker_id = scene.get("speaker") or metadata.get("npc_id")
+        if isinstance(speaker_id, str) and speaker_id in npc_locations:
+            return npc_locations[speaker_id]
+
+        choices = scene.get("choices", []) or []
+        for choice in choices:
+            next_scene = choice.get("next_scene")
+            if isinstance(next_scene, str) and next_scene in scene_locations:
+                return scene_locations[next_scene]
+
+        return ""
+
+    def _plan_visual_scenes(self) -> None:
+        """Populate canonical VN scene metadata and build reusable asset requirements."""
+        logger.info("Planning canonical Visual Novel scene metadata...")
+
+        scenes = {
+            scene_id: scene
+            for scene_id, scene in self._scenes.items()
+            if scene_id != "config" and isinstance(scene, dict)
+        }
+        if not scenes:
+            self._visual_asset_requirements = {"characters": {}, "locations": {}, "story_references": []}
+            return
+
+        location_to_npcs = self._build_location_to_npcs()
+        npc_locations = self._build_npc_locations()
+        name_index = self._build_character_name_index()
+        ordered_location_ids = sorted(self._location_entities_by_id().keys(), key=len, reverse=True)
+        max_visible = int(self.config.visual_novel.max_characters_on_screen)
+
+        scene_locations: Dict[str, str] = {}
+        for _ in range(4):
+            changed = False
+            for scene_id, scene in scenes.items():
+                inferred = self._infer_scene_location(
+                    scene_id,
+                    scene,
+                    scene_locations,
+                    npc_locations,
+                    ordered_location_ids,
+                )
+                if inferred and scene_locations.get(scene_id) != inferred:
+                    scene_locations[scene_id] = inferred
+                    changed = True
+            if not changed:
+                break
+
+        for scene_id, scene in scenes.items():
+            metadata = scene.setdefault("metadata", {})
+            description = scene.get("description", {}) or {}
+            text = description.get("text", "") if isinstance(description, dict) else str(description)
+            title = str(scene.get("title", ""))
+
+            speaker = self._infer_speaker_id(scene_id, scene, name_index)
+            mentions = self._extract_character_mentions(f"{title}\n{text}", name_index)
+            location_id = scene_locations.get(scene_id) or self._infer_scene_location(
+                scene_id,
+                scene,
+                scene_locations,
+                npc_locations,
+                ordered_location_ids,
+            )
+
+            if location_id:
+                scene["location_id"] = location_id
+                metadata.setdefault("location_id", location_id)
+
+            if speaker:
+                scene["speaker"] = speaker
+
+            visible_candidates: List[str] = []
+            visible_candidates.extend(scene.get("characters_visible", []) or [])
+            if speaker:
+                visible_candidates.append(speaker)
+            visible_candidates.extend(scene.get("npcs", []) or [])
+            visible_candidates.extend(mentions)
+
+            if location_id and (scene_id == "start" or scene_id.endswith("_main")):
+                visible_candidates.extend(location_to_npcs.get(location_id, []))
+
+            characters_visible = self._unique_preserve_order(visible_candidates)[:max_visible]
+            if characters_visible:
+                scene["characters_visible"] = characters_visible
+
+            speaker_expression = str(scene.get("speaker_expression") or "neutral")
+            inferred_expression = self._infer_expression_from_text(text)
+            if speaker_expression == "neutral" and inferred_expression != "neutral":
+                speaker_expression = inferred_expression
+            scene["speaker_expression"] = speaker_expression
+
+            character_expressions = {
+                key: value
+                for key, value in (scene.get("character_expressions", {}) or {}).items()
+                if isinstance(key, str) and isinstance(value, str)
+            }
+            for char_id in characters_visible:
+                if char_id == speaker:
+                    character_expressions[char_id] = speaker_expression
+                else:
+                    character_expressions.setdefault(char_id, "neutral")
+            if character_expressions:
+                scene["character_expressions"] = character_expressions
+
+            positions = scene.get("character_positions", {}) or {}
+            if not positions and characters_visible:
+                positions = self._assign_character_positions(characters_visible, speaker)
+            if positions:
+                scene["character_positions"] = positions
+
+            scene.setdefault("transition_type", self.config.visual_novel.default_transition)
+            if "assets" not in scene or not isinstance(scene["assets"], dict):
+                scene["assets"] = {}
+            scene["assets"]["background_variant"] = self._infer_background_variant(scene)
+
+        self._visual_asset_requirements = self._build_visual_asset_requirements()
+        self.state.stats["visual_asset_requirements"] = self._visual_asset_requirements
+
+    def _build_visual_asset_requirements(self) -> Dict[str, Any]:
+        """Derive the reusable asset set required by the canonical scene plan."""
+        character_entities = self._character_entities_by_id()
+        location_entities = self._location_entities_by_id()
+        story_references = list(
+            self._narrative_structure.get("style_references")
+            or self._narrative_structure.get("story_references")
+            or self._scenes.get("config", {}).get("style_references", [])
+            or []
+        )
+        requirements = {
+            "characters": {},
+            "locations": {},
+            "story_references": story_references,
+        }
+
+        for scene_id, scene in self._scenes.items():
+            if scene_id == "config" or not isinstance(scene, dict):
+                continue
+
+            location_id = scene.get("location_id")
+            if isinstance(location_id, str) and location_id in location_entities:
+                loc_requirement = requirements["locations"].setdefault(
+                    location_id,
+                    {
+                        "id": location_id,
+                        "name": location_entities[location_id].get("name", location_id),
+                        "description": location_entities[location_id].get("description", ""),
+                        "references": self._unique_preserve_order(
+                            list(story_references) + list(location_entities[location_id].get("references") or [])
+                        ),
+                        "variants": set(),
+                    },
+                )
+                variant = (
+                    ((scene.get("assets", {}) or {}).get("background_variant"))
+                    if isinstance(scene.get("assets", {}), dict)
+                    else None
+                )
+                loc_requirement["variants"].add(str(variant or "default"))
+
+            expressions = scene.get("character_expressions", {}) or {}
+            for char_id in scene.get("characters_visible", []) or []:
+                if not isinstance(char_id, str) or char_id not in character_entities:
+                    continue
+                char_requirement = requirements["characters"].setdefault(
+                    char_id,
+                    {
+                        "id": char_id,
+                        "name": character_entities[char_id].get("name", char_id),
+                        "description": character_entities[char_id].get("description", ""),
+                        "references": self._unique_preserve_order(
+                            list(story_references) + list(character_entities[char_id].get("references") or [])
+                        ),
+                        "expressions": set(),
+                    },
+                )
+                expression = expressions.get(char_id) or scene.get("speaker_expression") or "neutral"
+                char_requirement["expressions"].add(str(expression))
+
+        for char_requirement in requirements["characters"].values():
+            expressions = sorted(char_requirement["expressions"]) or ["neutral"]
+            if any(expression != "neutral" for expression in expressions):
+                expressions = [expression for expression in expressions if expression != "neutral"] or expressions
+            char_requirement["expressions"] = expressions
+
+        for location_requirement in requirements["locations"].values():
+            variants = sorted(location_requirement["variants"]) or ["default"]
+            if any(variant != "default" for variant in variants):
+                variants = [variant for variant in variants if variant != "default"] or variants
+            location_requirement["variants"] = variants
+
+        return requirements
+
+    def _build_scene_asset_requirements(self) -> Dict[str, Any]:
+        """Compatibility wrapper for the newer asset-requirements naming."""
+        requirements = self._build_visual_asset_requirements()
+        self._scene_asset_plan = {
+            scene_id: {
+                "location_id": scene.get("location_id", ""),
+                "background_variant": ((scene.get("assets", {}) or {}).get("background_variant", "default"))
+                if isinstance(scene.get("assets", {}), dict)
+                else "default",
+                "speaker": scene.get("speaker", ""),
+                "speaker_expression": scene.get("speaker_expression", "neutral"),
+                "characters_visible": list(scene.get("characters_visible", []) or []),
+                "character_expressions": dict(scene.get("character_expressions", {}) or {}),
+                "cg_image": scene.get("cg_image", ""),
+            }
+            for scene_id, scene in self._scenes.items()
+            if scene_id != "config" and isinstance(scene, dict)
+        }
+        return {
+            "characters": list(requirements.get("characters", {}).values()),
+            "locations": list(requirements.get("locations", {}).values()),
+            "scene_plan": self._scene_asset_plan,
+            "story_references": requirements.get("story_references", []),
+        }
+
+    def _plan_visual_novel_scenes(self) -> None:
+        """Compatibility wrapper for the canonical VN scene planner."""
+        self._plan_visual_scenes()
     
     def _get_coverage_report(self) -> Dict[str, Any]:
         """Get book coverage report."""
@@ -1805,14 +2707,27 @@ class Orchestrator:
         image_agent = None
         sound_agent = None
         coherence_agent = None
+        style_guide = None
+        image_result = None
+        sound_result = None
         
         asset_stats = {
             "images_generated": 0,
             "audio_generated": 0,
+            "estimated_cost_usd": 0.0,
             "errors": [],
         }
+        self._generated_character_assets = {}
+        self._generated_location_assets = {}
+        self._generated_ui_assets = {}
+        self._generated_audio_assets = {}
+        self._generated_asset_provenance = {}
+        self._generated_asset_manifest = None
+        self._generated_asset_manifest_path = ""
         
         try:
+            asset_requirements = self._visual_asset_requirements or self._build_scene_asset_requirements()
+
             # Initialize coherence agent for style guide
             coherence_agent = AssetCoherenceAgent(config=self.config)
             
@@ -1821,28 +2736,8 @@ class Orchestrator:
             story_setting = self._narrative_structure.get("setting", "fantasy")
             story_summary = self._narrative_structure.get("summary", "")
             
-            # Get characters and locations from ontology
-            characters = [
-                {
-                    "id": ent.get("name", "").lower().replace(" ", "_"),
-                    "name": ent.get("name", ""),
-                    "description": ent.get("description", ""),
-                }
-                for ent in self._ontology.get("entities", [])
-                if ent.get("type") in ("person", "character", "protagonist", "antagonist", "npc")
-            ]
-            
-            locations = [
-                {
-                    "id": ent.get("name", "").lower().replace(" ", "_"),
-                    "name": ent.get("name", ""),
-                    "description": ent.get("description", ""),
-                    "mood": "neutral",
-                    "environment_type": ent.get("subtype", "interior"),
-                }
-                for ent in self._ontology.get("entities", [])
-                if ent.get("type") in ("location", "place", "room", "area")
-            ]
+            characters = list(asset_requirements.get("characters", []))
+            locations = list(asset_requirements.get("locations", []))
             
             logger.info(f"Found {len(characters)} characters and {len(locations)} locations for asset generation")
             
@@ -1859,8 +2754,11 @@ class Orchestrator:
             if style_result.success:
                 style_guide = style_result.data
                 logger.info(f"Style guide created: {style_guide.art_style} style")
+                self._generated_style_guide = style_guide.to_dict() if hasattr(style_guide, "to_dict") else self._dump_model(style_guide) or {}
+                self._visual_style_guide = dict(self._generated_style_guide)
             else:
                 logger.warning("Could not create style guide, using defaults")
+                self._generated_style_guide = {}
             
             # Generate images if enabled
             if self.config.image_gen.enabled:
@@ -1877,26 +2775,31 @@ class Orchestrator:
                 # Generate all image assets
                 logger.info("Generating visual assets...")
                 image_result = await image_agent.generate_all_assets(
-                    characters=characters[:10],  # Limit for now
-                    locations=locations[:10],
+                    characters=characters,
+                    locations=locations,
                     story_title=story_title,
                     story_setting=story_setting,
+                    story_references=asset_requirements.get("story_references", []),
                 )
                 
                 if image_result.success:
                     stats = image_result.metadata.get("stats", {})
                     asset_stats["images_generated"] = stats.get("total_images", 0)
+                    asset_stats["estimated_cost_usd"] = float(
+                        asset_stats.get("estimated_cost_usd", 0.0)
+                        + stats.get("estimated_cost_usd", 0.0)
+                    )
                     logger.info(f"Generated {asset_stats['images_generated']} images")
+
+                    self._generated_character_assets = image_result.data.get("characters", {}) or {}
+                    self._generated_location_assets = image_result.data.get("locations", {}) or {}
+                    self._generated_ui_assets = self._dump_model(image_result.data.get("ui", {})) or {}
+                    self._generated_asset_provenance = image_result.metadata.get("asset_provenance", {}) or {}
                     
                     # Store character/location asset paths for JSON output
-                    self.state.stats["character_assets"] = {
-                        cid: assets.model_dump() if hasattr(assets, 'model_dump') else {}
-                        for cid, assets in image_result.data.get("characters", {}).items()
-                    }
-                    self.state.stats["location_assets"] = {
-                        lid: assets.model_dump() if hasattr(assets, 'model_dump') else {}
-                        for lid, assets in image_result.data.get("locations", {}).items()
-                    }
+                    self.state.stats["character_assets"] = self._serialize_character_assets()
+                    self.state.stats["location_assets"] = self._serialize_location_assets()
+                    self.state.stats["ui_assets"] = self._generated_ui_assets
                 else:
                     logger.warning(f"Image generation had issues: {image_result.error}")
                     asset_stats["errors"].append(f"Image generation: {image_result.error}")
@@ -1909,17 +2812,26 @@ class Orchestrator:
                 # Generate all audio assets
                 logger.info("Generating audio assets...")
                 sound_result = await sound_agent.generate_all_sound_assets(
-                    locations=locations[:10],
+                    locations=locations,
                     story_setting=story_setting,
                 )
                 
                 if sound_result.success:
                     stats = sound_result.metadata.get("stats", {})
                     asset_stats["audio_generated"] = stats.get("total_audio_files", 0)
+                    asset_stats["estimated_cost_usd"] = float(
+                        asset_stats.get("estimated_cost_usd", 0.0)
+                        + stats.get("estimated_cost_usd", 0.0)
+                    )
                     logger.info(f"Generated {asset_stats['audio_generated']} audio files")
-                    
+
+                    self._generated_audio_assets = {
+                        key: self._dump_model(value)
+                        for key, value in (sound_result.data or {}).items()
+                    }
+
                     # Store audio paths
-                    self.state.stats["audio_assets"] = sound_result.data
+                    self.state.stats["audio_assets"] = self._generated_audio_assets
                 else:
                     logger.warning(f"Sound generation had issues: {sound_result.error}")
                     asset_stats["errors"].append(f"Sound generation: {sound_result.error}")
@@ -1935,6 +2847,24 @@ class Orchestrator:
                 if not validation_result.success:
                     for issue in validation_result.data.get("issues", []):
                         logger.warning(f"Asset coherence issue: {issue}")
+
+            self._generated_asset_manifest = self._build_asset_manifest(
+                story_title=story_title,
+                style_guide=style_guide,
+                image_result=image_result,
+                sound_result=sound_result,
+                asset_stats=asset_stats,
+            )
+
+            if (
+                self.config.image_gen.require_live_images
+                and self._generated_asset_manifest
+                and not self._generated_asset_manifest.all_image_assets_live
+            ):
+                message = self._live_image_validation_message(self._generated_asset_manifest)
+                asset_stats["errors"].append(message)
+                self.state.errors.append(message)
+                raise RuntimeError(message)
             
             # Log summary
             logger.info("")
@@ -1960,6 +2890,159 @@ class Orchestrator:
                 await sound_agent.close()
             if coherence_agent:
                 await coherence_agent.close()
+
+    def _build_asset_manifest(
+        self,
+        story_title: str,
+        style_guide: Any,
+        image_result: Any,
+        sound_result: Any,
+        asset_stats: Dict[str, Any],
+    ) -> AssetManifest:
+        """Create the persisted asset manifest for the current compile run."""
+        style_guide_data = style_guide.to_dict() if hasattr(style_guide, "to_dict") else (self._generated_style_guide or {})
+        image_metadata = (image_result.metadata if image_result and getattr(image_result, "metadata", None) else {}) or {}
+        sound_metadata = (sound_result.metadata if sound_result and getattr(sound_result, "metadata", None) else {}) or {}
+        image_provenance = self._normalized_asset_provenance(self._generated_asset_provenance or {})
+        expected_image_keys = self._expected_image_asset_keys()
+        actual_image_provenance = {
+            logical_key: metadata
+            for logical_key, metadata in image_provenance.items()
+            if isinstance(metadata, dict) and metadata.get("asset_type") != "audio"
+        }
+        missing_image_keys = sorted(expected_image_keys - set(actual_image_provenance.keys()))
+        non_live_image_keys = sorted(
+            logical_key
+            for logical_key in expected_image_keys
+            if logical_key in actual_image_provenance and not self._is_live_image_provenance(actual_image_provenance[logical_key])
+        )
+        placeholder_image_count = sum(
+            1 for metadata in image_provenance.values()
+            if isinstance(metadata, dict) and metadata.get("placeholder")
+        )
+        live_image_count = sum(
+            1 for logical_key in expected_image_keys
+            if logical_key in actual_image_provenance and self._is_live_image_provenance(actual_image_provenance[logical_key])
+        )
+        used_placeholder_images = bool(placeholder_image_count) or self.config.image_gen.placeholder_mode
+        used_placeholder_audio = self.config.sound_gen.placeholder_mode
+        image_provider = image_metadata.get("provider", self.config.image_gen.provider)
+        image_model = image_metadata.get("model", "") or self.config.image_gen.openrouter_image_model
+        sound_provider = ",".join(
+            [
+                value
+                for value in [
+                    self.config.sound_gen.music_provider,
+                    self.config.sound_gen.sfx_provider,
+                ]
+                if value
+            ]
+        )
+
+        return AssetManifest(
+            story_id=re.sub(r"[^a-z0-9_]+", "_", story_title.strip().lower()) or "story",
+            generated_at=datetime.now().isoformat(),
+            characters=self._generated_character_assets or {},
+            locations=self._generated_location_assets or {},
+            ui=self._generated_ui_assets or {},
+            sounds=self._generated_audio_assets.get("ui_sfx", {}) if isinstance(self._generated_audio_assets.get("ui_sfx", {}), dict) else {},
+            art_style=style_guide_data.get("art_style", "anime"),
+            style_prompt=style_guide_data.get("style_prompt", ""),
+            color_palette=style_guide_data.get("color_palette", []),
+            style_guide=style_guide_data,
+            image_provider=str(image_provider or ""),
+            image_model=str(image_model or ""),
+            sound_provider=sound_provider,
+            placeholder_mode=bool(self.config.image_gen.placeholder_mode),
+            placeholder_image_count=placeholder_image_count,
+            live_image_count=live_image_count,
+            used_placeholder_images=used_placeholder_images or bool(non_live_image_keys),
+            used_placeholder_audio=used_placeholder_audio,
+            all_image_assets_live=bool(expected_image_keys) and not missing_image_keys and not non_live_image_keys,
+            expected_image_count=len(expected_image_keys),
+            missing_image_count=len(missing_image_keys),
+            missing_image_keys=missing_image_keys,
+            non_live_image_keys=non_live_image_keys,
+            asset_provenance=image_provenance,
+            scene_asset_plan=self._scene_asset_plan or {},
+            warnings=list(asset_stats.get("errors", [])),
+            total_images=int(asset_stats.get("images_generated", 0)),
+            total_audio=int(asset_stats.get("audio_generated", 0)),
+            generation_cost_usd=float(
+                asset_stats.get("estimated_cost_usd", 0.0)
+                or image_metadata.get("stats", {}).get("estimated_cost_usd", 0.0)
+                or sound_metadata.get("stats", {}).get("estimated_cost_usd", 0.0)
+                or 0.0
+            ),
+        )
+
+    @staticmethod
+    def _normalized_asset_provenance(records: Dict[str, Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
+        """Normalize provenance mappings so logical keys become the canonical dict keys."""
+        normalized: Dict[str, Dict[str, Any]] = {}
+        for fallback_key, metadata in (records or {}).items():
+            if not isinstance(metadata, dict):
+                continue
+            logical_key = str(metadata.get("logical_key") or fallback_key).strip()
+            if not logical_key:
+                continue
+            normalized[logical_key] = metadata
+        return normalized
+
+    def _expected_image_asset_keys(self) -> set[str]:
+        """Return the required reusable image asset keys derived from the visual asset plan."""
+        requirements = self._visual_asset_requirements or self._build_scene_asset_requirements()
+        expected_keys: set[str] = set()
+
+        for character in requirements.get("characters", []) or []:
+            if not isinstance(character, dict):
+                continue
+            character_id = str(character.get("id", "")).strip()
+            if not character_id:
+                continue
+            for expression in character.get("expressions", []) or []:
+                expression_name = str(expression).strip()
+                if expression_name:
+                    expected_keys.add(f"character:{character_id}:{expression_name}")
+
+        for location in requirements.get("locations", []) or []:
+            if not isinstance(location, dict):
+                continue
+            location_id = str(location.get("id", "")).strip()
+            if not location_id:
+                continue
+            for variant in location.get("variants", []) or []:
+                variant_name = str(variant).strip() or "default"
+                expected_keys.add(f"location:{location_id}:{variant_name}")
+
+        return expected_keys
+
+    @staticmethod
+    def _is_live_image_provenance(metadata: Dict[str, Any]) -> bool:
+        """Return whether a provenance record points to a real live image file."""
+        if not isinstance(metadata, dict) or metadata.get("placeholder"):
+            return False
+        asset_path = metadata.get("path")
+        if not isinstance(asset_path, str) or not asset_path.strip():
+            return False
+        return Path(asset_path).exists()
+
+    @staticmethod
+    def _live_image_validation_message(manifest: AssetManifest) -> str:
+        """Build a precise live-image validation failure message from the manifest."""
+        if manifest.missing_image_keys:
+            return (
+                "Live image asset validation failed: missing required image assets: "
+                + ", ".join(sorted(manifest.missing_image_keys))
+            )
+        if manifest.non_live_image_keys:
+            return (
+                "Live image asset validation failed: non-live image assets detected: "
+                + ", ".join(sorted(manifest.non_live_image_keys))
+            )
+        if manifest.used_placeholder_images:
+            return "Live image asset validation failed: placeholder image assets were detected."
+        return "Live image asset validation failed: asset manifest did not confirm live image coverage."
     
     def _validate_story(self) -> Dict[str, Any]:
         """Validate the current story."""
@@ -2020,6 +3103,147 @@ class Orchestrator:
                 logger.debug(f"    Could not fix: {fix_result.error}")
         
         logger.info(f"Repair complete: {fixed_count}/{len(fixable_issues)} issues fixed")
+
+    @staticmethod
+    def _dump_model(value: Any) -> Any:
+        """Serialize pydantic models or pass through plain dicts."""
+        if hasattr(value, "model_dump"):
+            return value.model_dump()
+        if hasattr(value, "to_dict"):
+            return value.to_dict()
+        return value
+
+    def _serialize_character_assets(self) -> Dict[str, Dict[str, str]]:
+        """Convert CharacterAssets models into the simplified story registry."""
+        registry: Dict[str, Dict[str, str]] = {}
+        for char_id, assets in self._generated_character_assets.items():
+            data = self._dump_model(assets) or {}
+            serialized = {
+                "neutral": data.get("portrait_neutral", ""),
+                "happy": data.get("portrait_happy", ""),
+                "sad": data.get("portrait_sad", ""),
+                "angry": data.get("portrait_angry", ""),
+                "surprised": data.get("portrait_surprised", ""),
+                "thinking": data.get("portrait_thinking", ""),
+                "embarrassed": data.get("portrait_embarrassed", ""),
+                **(data.get("additional_expressions", {}) or {}),
+            }
+            filtered = {
+                key: value
+                for key, value in serialized.items()
+                if isinstance(value, str) and value.strip()
+            }
+            if filtered:
+                registry[char_id] = filtered
+        return registry
+
+    def _serialize_location_assets(self) -> Dict[str, Dict[str, str]]:
+        """Convert LocationAssets models into the simplified story registry."""
+        registry: Dict[str, Dict[str, str]] = {}
+        for location_id, assets in self._generated_location_assets.items():
+            data = self._dump_model(assets) or {}
+            serialized = {
+                "default": data.get("background_default", ""),
+                "day": data.get("background_day", ""),
+                "night": data.get("background_night", ""),
+                "evening": data.get("background_evening", ""),
+                **(data.get("background_variants", {}) or {}),
+            }
+            filtered = {
+                key: value
+                for key, value in serialized.items()
+                if isinstance(value, str) and value.strip()
+            }
+            if filtered:
+                registry[location_id] = filtered
+        return registry
+
+    def _merge_generated_assets_into_story(self, story: Dict[str, Any]) -> Dict[str, Any]:
+        """Merge generated assets and VN defaults into the canonical story output."""
+        if not story:
+            return story
+
+        merged_story = json.loads(json.dumps(story))
+        config = merged_story.setdefault("config", {})
+        character_registry = self._serialize_character_assets()
+        location_registry = self._serialize_location_assets()
+
+        if character_registry:
+            config.setdefault("character_assets", {}).update(character_registry)
+        if location_registry:
+            config.setdefault("location_assets", {}).update(location_registry)
+        if self._generated_style_guide or self._visual_style_guide:
+            config["style_guide"] = dict(self._generated_style_guide or self._visual_style_guide)
+        if self._generated_asset_manifest_path:
+            config["asset_manifest_path"] = self._generated_asset_manifest_path
+
+        if self._generated_ui_assets:
+            ui_assets = self._dump_model(self._generated_ui_assets) or {}
+            config["title_background"] = ui_assets.get("title_background", config.get("title_background", ""))
+            config["menu_background"] = ui_assets.get("menu_background", config.get("menu_background", ""))
+            config["dialogue_box_image"] = ui_assets.get("dialogue_box", config.get("dialogue_box_image", ""))
+
+        location_bgm = {}
+        if self._generated_audio_assets:
+            theme_music = self._generated_audio_assets.get("theme_music", {}) or {}
+            location_bgm = self._generated_audio_assets.get("location_bgm", {}) or {}
+            ui_sfx = self._generated_audio_assets.get("ui_sfx", {}) or {}
+            ui_sfx_dump = self._dump_model(ui_sfx) or {}
+
+            config["theme_music"] = theme_music.get("main", config.get("theme_music", ""))
+            config["menu_music"] = theme_music.get("menu", config.get("menu_music", ""))
+            config["default_bgm"] = theme_music.get("main", config.get("default_bgm", ""))
+            if ui_sfx_dump.get("sfx_click"):
+                config.setdefault("ui_sounds", {})["click"] = ui_sfx_dump["sfx_click"]
+
+        for scene_id, scene in merged_story.items():
+            if scene_id == "config" or not isinstance(scene, dict):
+                continue
+
+            metadata = scene.get("metadata", {}) or {}
+            if not scene.get("location_id") and metadata.get("location_id"):
+                scene["location_id"] = metadata["location_id"]
+
+            scene.setdefault("transition_type", config.get("default_transition", "fade"))
+            scene.setdefault("speaker_expression", "neutral")
+
+            if not scene.get("characters_visible") and scene.get("npcs"):
+                scene["characters_visible"] = scene.get("npcs", [])[: config.get("max_characters_on_screen", 3)]
+
+            if not scene.get("character_positions") and scene.get("characters_visible"):
+                scene["character_positions"] = self._assign_character_positions(
+                    list(scene.get("characters_visible", [])),
+                    str(scene.get("speaker") or ""),
+                )
+
+            location_id = scene.get("location_id")
+            if location_id and not scene.get("bgm"):
+                bgm_info = location_bgm.get(location_id, {}) or {}
+                if bgm_info.get("bgm_path"):
+                    scene["bgm"] = bgm_info["bgm_path"]
+                    scene.setdefault("bgm_action", "play")
+
+        return merged_story
+
+    def _make_story_paths_relative(self, story: Dict[str, Any], story_dir: Path) -> Dict[str, Any]:
+        """Rewrite absolute asset paths so the saved story remains portable."""
+        normalized_story = json.loads(json.dumps(story))
+
+        def relativize(value: Any) -> Any:
+            if isinstance(value, dict):
+                return {k: relativize(v) for k, v in value.items()}
+            if isinstance(value, list):
+                return [relativize(v) for v in value]
+            if isinstance(value, str) and value:
+                try:
+                    path = Path(value)
+                    if path.is_absolute() and path.exists():
+                        return os.path.relpath(path, story_dir).replace("\\", "/")
+                except Exception:
+                    return value
+            return value
+
+        return relativize(normalized_story)
     
     def save_story(
         self,
@@ -2032,9 +3256,32 @@ class Orchestrator:
         output_path.mkdir(parents=True, exist_ok=True)
         
         file_path = output_path / filename
+        story_payload = json.loads(json.dumps(story))
+
+        if self._generated_asset_manifest:
+            manifest_path = file_path.with_name(f"{file_path.stem}.assets.json")
+            manifest_rel_path = manifest_path.relative_to(file_path.parent).as_posix()
+            self._generated_asset_manifest_path = manifest_rel_path
+            story.setdefault("config", {})["asset_manifest_path"] = manifest_rel_path
+            story_payload.setdefault("config", {})["asset_manifest_path"] = manifest_rel_path
+            if self._generated_style_guide or self._visual_style_guide:
+                story["config"]["style_guide"] = dict(self._generated_style_guide or self._visual_style_guide)
+                story_payload["config"]["style_guide"] = dict(self._generated_style_guide or self._visual_style_guide)
+
+            manifest_payload = self._make_story_paths_relative(
+                self._dump_model(self._generated_asset_manifest),
+                file_path.parent,
+            )
+            manifest_path.write_text(
+                json.dumps(manifest_payload, indent=4, ensure_ascii=False),
+                encoding="utf-8",
+            )
+            logger.info(f"Saved asset manifest to {manifest_path}")
+
+        story_to_save = self._make_story_paths_relative(story_payload, file_path.parent)
         
         with open(file_path, 'w', encoding='utf-8') as f:
-            json.dump(story, f, indent=4, ensure_ascii=False)
+            json.dump(story_to_save, f, indent=4, ensure_ascii=False)
         
         logger.info(f"Saved story to {file_path}")
         return file_path

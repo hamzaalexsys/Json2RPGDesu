@@ -1,0 +1,1133 @@
+{
+  "config": {
+    "colors": {
+      "dialogue": "cyan",
+      "combat": "red",
+      "choices": "green",
+      "effects": "yellow",
+      "system": "white",
+      "error": "red",
+      "success": "green",
+      "spooky": "magenta",
+      "treasure": "yellow"
+    },
+    "title": "Untitled Story",
+    "author": "",
+    "version": "1.0.0",
+    "setting": "fantasy",
+    "visual_novel_mode": true,
+    "ui_theme": "visual_novel_dark",
+    "theme_music": "output\\assets\\audio\\music\\bgm_epic_main_theme_placeholder.mp3",
+    "menu_music": "output\\assets\\audio\\music\\bgm_calm_menu_placeholder.mp3",
+    "default_bgm": "output\\assets\\audio\\music\\bgm_epic_main_theme_placeholder.mp3",
+    "menu_background": "output\\assets\\images\\ui_menu_bg_1773919103879.png",
+    "title_background": "output\\assets\\images\\ui_title_bg_1773919088105.png",
+    "dialogue_box_image": "",
+    "text_speed": 30,
+    "auto_advance": false,
+    "auto_advance_delay": 2.0,
+    "max_characters_on_screen": 3,
+    "character_scale": 1.0,
+    "default_transition": "fade",
+    "transition_duration": 0.5,
+    "enable_gallery": true,
+    "enable_music_room": true,
+    "character_assets": {
+      "luna": {
+        "neutral": "",
+        "happy": "output\\assets\\images\\characters\\luna\\char_luna_happy_1773919037696.png",
+        "sad": "",
+        "angry": "",
+        "surprised": "",
+        "thinking": "",
+        "embarrassed": ""
+      },
+      "kai": {
+        "neutral": "output\\assets\\images\\characters\\kai\\char_kai_neutral_1773919048469.png",
+        "happy": "",
+        "sad": "",
+        "angry": "",
+        "surprised": "",
+        "thinking": "",
+        "embarrassed": ""
+      }
+    },
+    "location_assets": {
+      "moonlit_forest_clearing": {
+        "default": "",
+        "day": "",
+        "night": "output\\assets\\images\\backgrounds\\moonlit_forest_clearing\\bg_moonlit_forest_clearing_night_1773919069209.png",
+        "evening": ""
+      },
+      "forest_edge": {
+        "default": "output\\assets\\images\\backgrounds\\forest_edge\\bg_forest_edge_day_1773919062773.png",
+        "day": "",
+        "night": "",
+        "evening": ""
+      }
+    },
+    "style_guide": {
+      "art_style": "anime",
+      "color_palette": [
+        "#1A1F2C",
+        "#4A5B7C",
+        "#8BA3CC",
+        "#B8D0EB",
+        "#E6F3FF"
+      ],
+      "style_prompt": "fantasy anime style, magical atmosphere, vibrant colors, Studio Ghibli meets Makoto Shinkai atmosphere, fantasy anime aesthetic, magical realism, detailed environmental storytelling, cinematic lighting, ethereal quality, soft focus backgrounds with sharp character details, color grading emphasizing blues and silvers with occasional magical gold accents",
+      "negative_prompt": "low quality, blurry, distorted, bad anatomy, text, watermark",
+      "character_style_tags": [
+        "anime character design",
+        "soft fantasy clothing",
+        "ethereal appearance",
+        "detailed hair highlights",
+        "expressive eyes with star reflections",
+        "delicate features"
+      ],
+      "character_proportions": "standard anime proportions",
+      "eye_style": "large expressive anime eyes",
+      "background_style_tags": [
+        "fantasy forest",
+        "moonlit atmosphere",
+        "soft painterly style",
+        "atmospheric perspective",
+        "detailed foliage",
+        "magical glow effects"
+      ],
+      "environment_detail_level": "detailed",
+      "lighting_preference": "Strong moonlight as primary light source with cool blue/white tones, soft ambient fill from magical sources, dramatic shadows with gentle gradients, emphasis on rim lighting on characters against dark backgrounds",
+      "music_genre": "Ambient fantasy with ethereal vocals, featuring piano, strings, and subtle magical sound effects woven into the music",
+      "sfx_style": "clean digital"
+    },
+    "asset_manifest_path": "renpy_smoke_story_full.assets.json",
+    "assets_path": "assets/",
+    "images_path": "assets/images/",
+    "audio_path": "assets/audio/",
+    "items": [],
+    "skills": [],
+    "quests": [],
+    "achievements": [],
+    "encounters": [],
+    "narrative_paths": [],
+    "endings": [],
+    "total_chapters": 1,
+    "ui_sounds": {
+      "click": "output\\assets\\audio\\sfx\\ui_click_placeholder.mp3"
+    }
+  },
+  "moonlit_forest_clearing_main": {
+    "title": "La Clairière Forestière au Clair de Lune",
+    "description": {
+      "text": "Vous vous trouvez dans une clairière forestière baignée de la lumière argentée de la lune. L'air est calme et paisible, et les ombres des arbres environnants s'étirent doucement sur le sol. Une lueur douce émane d'un côté de la clairière, attirant votre regard. À l'autre extrémité, un chemin semble mener plus profondément dans les bois.",
+      "color": "spooky"
+    },
+    "choices": [
+      {
+        "text": "Parler à Luna",
+        "next_scene": "dialogue_luna_greeting"
+      },
+      {
+        "text": "Suivre le chemin vers la lisière de la forêt",
+        "next_scene": "forest_edge_kai_origin"
+      },
+      {
+        "text": "Examiner la clairière de plus près",
+        "next_scene": "moonlit_clearing_examine"
+      }
+    ],
+    "metadata": {
+      "location_id": "moonlit_forest_clearing",
+      "chapter": "The Moonlit Clearing",
+      "first_visit_only": false
+    },
+    "npcs": [
+      "luna"
+    ],
+    "location_id": "moonlit_forest_clearing",
+    "speaker": "luna",
+    "characters_visible": [
+      "luna"
+    ],
+    "speaker_expression": "neutral",
+    "character_expressions": {
+      "luna": "neutral"
+    },
+    "character_positions": {
+      "luna": "center"
+    },
+    "transition_type": "fade",
+    "assets": {
+      "background_variant": "default"
+    },
+    "bgm": "output\\assets\\audio\\music\\bgm_calm_moonlit_forest_clearing_placeholder.mp3",
+    "bgm_action": "play"
+  },
+  "moonlit_clearing_examine": {
+    "title": "Examen de la Clairière",
+    "description": {
+      "text": "Vous observez les détails de la clairière. La lumière de la lune filtre à travers la canopée, créant des motifs mouvants sur la mousse et les fougères. C'est un endroit isolé et serein, loin des sentiers battus. Vous remarquez que Luna, l'esprit forestier, semble attendre patiemment votre attention.",
+      "color": "dialogue"
+    },
+    "choices": [
+      {
+        "text": "Revenir au centre de la clairière",
+        "next_scene": "moonlit_forest_clearing_main"
+      },
+      {
+        "text": "Parler à Luna",
+        "next_scene": "dialogue_luna_greeting"
+      }
+    ],
+    "metadata": {
+      "location_id": "moonlit_forest_clearing",
+      "chapter": "The Moonlit Clearing",
+      "first_visit_only": false
+    },
+    "npcs": [
+      "luna"
+    ],
+    "location_id": "moonlit_forest_clearing",
+    "speaker": "luna",
+    "characters_visible": [
+      "luna"
+    ],
+    "speaker_expression": "neutral",
+    "character_expressions": {
+      "luna": "neutral"
+    },
+    "character_positions": {
+      "luna": "center"
+    },
+    "transition_type": "fade",
+    "assets": {
+      "background_variant": "default"
+    },
+    "bgm": "output\\assets\\audio\\music\\bgm_calm_moonlit_forest_clearing_placeholder.mp3",
+    "bgm_action": "play"
+  },
+  "dialogue_luna_greeting": {
+    "title": "Talking to Luna",
+    "description": {
+      "text": "Luna: 'Welcome, traveler. The moonlight feels especially gentle tonight. This clearing is a safe place.'\n\nThe forest spirit regards you with a calm, serene expression.",
+      "color": "dialogue"
+    },
+    "choices": [
+      {
+        "text": "Who are you?",
+        "next_scene": "dialogue_luna_who"
+      },
+      {
+        "text": "What is this place?",
+        "next_scene": "dialogue_luna_place"
+      },
+      {
+        "text": "I saw another traveler here.",
+        "next_scene": "dialogue_luna_kai"
+      },
+      {
+        "text": "I should go.",
+        "next_scene": "moonlit_forest_clearing_main"
+      },
+      {
+        "text": "End conversation",
+        "next_scene": "moonlit_forest_clearing_main"
+      }
+    ],
+    "metadata": {
+      "npc_id": "luna",
+      "dialogue_type": "greeting",
+      "location_id": "moonlit_forest_clearing",
+      "location_scene": "moonlit_forest_clearing_main"
+    },
+    "speaker": "luna",
+    "npcs": [
+      "luna"
+    ],
+    "location_id": "moonlit_forest_clearing",
+    "characters_visible": [
+      "luna"
+    ],
+    "speaker_expression": "happy",
+    "character_expressions": {
+      "luna": "happy"
+    },
+    "character_positions": {
+      "luna": "center"
+    },
+    "transition_type": "fade",
+    "assets": {
+      "background_variant": "night"
+    },
+    "bgm": "output\\assets\\audio\\music\\bgm_calm_moonlit_forest_clearing_placeholder.mp3",
+    "bgm_action": "play"
+  },
+  "dialogue_luna_who": {
+    "title": "Talking to Luna",
+    "description": {
+      "text": "Luna: 'I am Luna, a spirit of this forest. I watch over this clearing and the paths that touch it. My purpose is to offer peace and guidance to those who find their way here under the moon.'",
+      "color": "dialogue"
+    },
+    "choices": [
+      {
+        "text": "What kind of guidance?",
+        "next_scene": "dialogue_luna_guidance"
+      },
+      {
+        "text": "Tell me about this place.",
+        "next_scene": "dialogue_luna_place"
+      },
+      {
+        "text": "Return to other topics.",
+        "next_scene": "dialogue_luna_greeting"
+      },
+      {
+        "text": "End conversation",
+        "next_scene": "moonlit_forest_clearing_main"
+      }
+    ],
+    "metadata": {
+      "npc_id": "luna",
+      "dialogue_type": "info",
+      "location_id": "moonlit_forest_clearing",
+      "location_scene": "moonlit_forest_clearing_main"
+    },
+    "speaker": "luna",
+    "npcs": [
+      "luna"
+    ],
+    "location_id": "moonlit_forest_clearing",
+    "characters_visible": [
+      "luna"
+    ],
+    "speaker_expression": "neutral",
+    "character_expressions": {
+      "luna": "neutral"
+    },
+    "character_positions": {
+      "luna": "center"
+    },
+    "transition_type": "fade",
+    "assets": {
+      "background_variant": "night"
+    },
+    "bgm": "output\\assets\\audio\\music\\bgm_calm_moonlit_forest_clearing_placeholder.mp3",
+    "bgm_action": "play"
+  },
+  "dialogue_luna_place": {
+    "title": "Talking to Luna",
+    "description": {
+      "text": "Luna: 'This is a moonlit clearing, a space between the trees where the world feels softer. It is a crossroads. From here, one can seek the quiet beauty of the forest's heart, or find the way back to the outer paths.'",
+      "color": "dialogue"
+    },
+    "choices": [
+      {
+        "text": "The forest's heart?",
+        "next_scene": "dialogue_luna_flower_path"
+      },
+      {
+        "text": "The outer paths?",
+        "next_scene": "dialogue_luna_kai_path"
+      },
+      {
+        "text": "Return to other topics.",
+        "next_scene": "dialogue_luna_greeting"
+      },
+      {
+        "text": "End conversation",
+        "next_scene": "moonlit_forest_clearing_main"
+      }
+    ],
+    "metadata": {
+      "npc_id": "luna",
+      "dialogue_type": "info",
+      "location_id": "moonlit_forest_clearing",
+      "location_scene": "moonlit_forest_clearing_main"
+    },
+    "speaker": "luna",
+    "npcs": [
+      "luna"
+    ],
+    "location_id": "moonlit_forest_clearing",
+    "characters_visible": [
+      "luna"
+    ],
+    "speaker_expression": "neutral",
+    "character_expressions": {
+      "luna": "neutral"
+    },
+    "character_positions": {
+      "luna": "center"
+    },
+    "transition_type": "fade",
+    "assets": {
+      "background_variant": "night"
+    },
+    "bgm": "output\\assets\\audio\\music\\bgm_calm_moonlit_forest_clearing_placeholder.mp3",
+    "bgm_action": "play"
+  },
+  "dialogue_luna_kai": {
+    "title": "Talking to Luna",
+    "description": {
+      "text": "Luna: 'Ah, Kai. He is a traveler, like you. He carries the dust of many roads and seeks the way home. His path is one of safe return. He is a good soul.'",
+      "color": "dialogue"
+    },
+    "choices": [
+      {
+        "text": "Should I follow him?",
+        "next_scene": "dialogue_luna_kai_path"
+      },
+      {
+        "text": "What is your path?",
+        "next_scene": "dialogue_luna_flower_path"
+      },
+      {
+        "text": "Return to other topics.",
+        "next_scene": "dialogue_luna_greeting"
+      },
+      {
+        "text": "End conversation",
+        "next_scene": "moonlit_forest_clearing_main"
+      }
+    ],
+    "metadata": {
+      "npc_id": "luna",
+      "dialogue_type": "info",
+      "location_id": "moonlit_forest_clearing",
+      "location_scene": "moonlit_forest_clearing_main"
+    },
+    "speaker": "luna",
+    "npcs": [
+      "luna"
+    ],
+    "location_id": "moonlit_forest_clearing",
+    "characters_visible": [
+      "luna",
+      "kai"
+    ],
+    "speaker_expression": "neutral",
+    "character_expressions": {
+      "luna": "neutral",
+      "kai": "neutral"
+    },
+    "character_positions": {
+      "luna": "left",
+      "kai": "center"
+    },
+    "transition_type": "fade",
+    "assets": {
+      "background_variant": "default"
+    },
+    "bgm": "output\\assets\\audio\\music\\bgm_calm_moonlit_forest_clearing_placeholder.mp3",
+    "bgm_action": "play"
+  },
+  "dialogue_luna_guidance": {
+    "title": "Talking to Luna",
+    "description": {
+      "text": "Luna: 'The guidance I offer is not of maps or commands, but of presence. To stay here, in this moment of moonlight, can light a path within. Or, if your need is for the practical road, Kai can show you the way out.'",
+      "color": "dialogue"
+    },
+    "choices": [
+      {
+        "text": "Light a path within?",
+        "next_scene": "dialogue_luna_flower_path"
+      },
+      {
+        "text": "The practical road?",
+        "next_scene": "dialogue_luna_kai_path"
+      },
+      {
+        "text": "Return to other topics.",
+        "next_scene": "dialogue_luna_greeting"
+      },
+      {
+        "text": "End conversation",
+        "next_scene": "moonlit_forest_clearing_main"
+      }
+    ],
+    "metadata": {
+      "npc_id": "luna",
+      "dialogue_type": "info",
+      "location_id": "moonlit_forest_clearing",
+      "location_scene": "moonlit_forest_clearing_main"
+    },
+    "speaker": "luna",
+    "npcs": [
+      "luna"
+    ],
+    "location_id": "moonlit_forest_clearing",
+    "characters_visible": [
+      "luna",
+      "kai"
+    ],
+    "speaker_expression": "neutral",
+    "character_expressions": {
+      "luna": "neutral",
+      "kai": "neutral"
+    },
+    "character_positions": {
+      "luna": "left",
+      "kai": "center"
+    },
+    "transition_type": "fade",
+    "assets": {
+      "background_variant": "night"
+    },
+    "bgm": "output\\assets\\audio\\music\\bgm_calm_moonlit_forest_clearing_placeholder.mp3",
+    "bgm_action": "play"
+  },
+  "dialogue_luna_flower_path": {
+    "title": "Talking to Luna",
+    "description": {
+      "text": "Luna: 'If you wish, I can show you a glowing flower that grows deeper in the woods. Its light is gentle, like the moon. Following it leads not out, but deeper into the forest's peaceful heart. The night feels calm there.'",
+      "color": "dialogue"
+    },
+    "choices": [
+      {
+        "text": "Show me the flower.",
+        "next_scene": "dialogue_luna_greeting"
+      },
+      {
+        "text": "What about Kai's path?",
+        "next_scene": "dialogue_luna_kai_path"
+      },
+      {
+        "text": "I need to think.",
+        "next_scene": "dialogue_luna_greeting"
+      },
+      {
+        "text": "End conversation",
+        "next_scene": "moonlit_forest_clearing_main"
+      }
+    ],
+    "metadata": {
+      "npc_id": "luna",
+      "dialogue_type": "info",
+      "location_id": "moonlit_forest_clearing",
+      "location_scene": "moonlit_forest_clearing_main"
+    },
+    "speaker": "luna",
+    "npcs": [
+      "luna"
+    ],
+    "location_id": "moonlit_forest_clearing",
+    "characters_visible": [
+      "luna"
+    ],
+    "speaker_expression": "happy",
+    "character_expressions": {
+      "luna": "happy"
+    },
+    "character_positions": {
+      "luna": "center"
+    },
+    "transition_type": "fade",
+    "assets": {
+      "background_variant": "night"
+    },
+    "bgm": "output\\assets\\audio\\music\\bgm_calm_moonlit_forest_clearing_placeholder.mp3",
+    "bgm_action": "play"
+  },
+  "dialogue_luna_kai_path": {
+    "title": "Talking to Luna",
+    "description": {
+      "text": "Luna: 'Kai's path is toward the forest edge. He knows the way to the road that leads home. It is a safe path, a return to the world you know. If that is what you seek, you should speak with him.'",
+      "color": "dialogue"
+    },
+    "choices": [
+      {
+        "text": "Tell me about your path again.",
+        "next_scene": "dialogue_luna_flower_path"
+      },
+      {
+        "text": "Thank you, Luna.",
+        "next_scene": "dialogue_luna_greeting"
+      },
+      {
+        "text": "I should go speak with Kai.",
+        "next_scene": "moonlit_forest_clearing_main"
+      },
+      {
+        "text": "End conversation",
+        "next_scene": "moonlit_forest_clearing_main"
+      }
+    ],
+    "metadata": {
+      "npc_id": "luna",
+      "dialogue_type": "info",
+      "location_id": "moonlit_forest_clearing",
+      "location_scene": "moonlit_forest_clearing_main"
+    },
+    "speaker": "luna",
+    "npcs": [
+      "luna"
+    ],
+    "location_id": "moonlit_forest_clearing",
+    "characters_visible": [
+      "luna",
+      "kai"
+    ],
+    "speaker_expression": "neutral",
+    "character_expressions": {
+      "luna": "neutral",
+      "kai": "neutral"
+    },
+    "character_positions": {
+      "luna": "left",
+      "kai": "center"
+    },
+    "transition_type": "fade",
+    "assets": {
+      "background_variant": "default"
+    },
+    "bgm": "output\\assets\\audio\\music\\bgm_calm_moonlit_forest_clearing_placeholder.mp3",
+    "bgm_action": "play"
+  },
+  "forest_edge_arrival": {
+    "title": "Lisière de la forêt",
+    "description": {
+      "text": "Vous suivez Kai jusqu'à la lisière de la forêt. Les arbres s'éclaircissent devant vous, laissant entrevoir le monde au-delà des bois. La lumière du jour commence à percer à travers les dernières branches, promettant une issue vers la sécurité. Kai s'arrête et se tourne vers vous, un léger sourire aux lèvres.",
+      "color": "dialogue"
+    },
+    "choices": [
+      {
+        "text": "Parler à Kai",
+        "next_scene": "forest_edge_kai_dialogue"
+      },
+      {
+        "text": "Observer la sortie de la forêt",
+        "next_scene": "forest_edge_observation"
+      },
+      {
+        "text": "Retourner vers la clairière",
+        "next_scene": "moonlit_forest_clearing_return"
+      },
+      {
+        "text": "Your journey ends here",
+        "next_scene": "end"
+      }
+    ],
+    "metadata": {
+      "location_id": "forest_edge",
+      "chapter": "The Traveler's Path",
+      "first_visit_only": false
+    },
+    "location_id": "forest_edge",
+    "speaker": "kai",
+    "characters_visible": [
+      "kai"
+    ],
+    "speaker_expression": "neutral",
+    "character_expressions": {
+      "kai": "neutral"
+    },
+    "character_positions": {
+      "kai": "center"
+    },
+    "transition_type": "fade",
+    "assets": {
+      "background_variant": "default"
+    },
+    "bgm": "output\\assets\\audio\\music\\bgm_calm_forest_edge_placeholder.mp3",
+    "bgm_action": "play"
+  },
+  "forest_edge_kai_dialogue": {
+    "title": "Conversation avec Kai",
+    "description": {
+      "text": "Kai vous regarde avec un air serein. 'Nous y sommes presque', dit-il en pointant du doigt la clarté au-delà des arbres. 'La route n'est plus très loin. C'est le chemin qui me ramènera chez moi.' Il semble à la fois soulagé et un peu nostalgique de quitter la forêt enchantée.",
+      "color": "dialogue"
+    },
+    "choices": [
+      {
+        "text": "Demander à Kai d'où il vient",
+        "next_scene": "forest_edge_kai_origin"
+      },
+      {
+        "text": "Le remercier pour son aide",
+        "next_scene": "forest_edge_thanks"
+      },
+      {
+        "text": "Retourner à la lisière",
+        "next_scene": "forest_edge_arrival"
+      },
+      {
+        "text": "Your journey ends here",
+        "next_scene": "end"
+      }
+    ],
+    "metadata": {
+      "location_id": "forest_edge",
+      "chapter": "The Traveler's Path",
+      "first_visit_only": false
+    },
+    "location_id": "forest_edge",
+    "speaker": "kai",
+    "characters_visible": [
+      "kai"
+    ],
+    "speaker_expression": "neutral",
+    "character_expressions": {
+      "kai": "neutral"
+    },
+    "character_positions": {
+      "kai": "center"
+    },
+    "transition_type": "fade",
+    "assets": {
+      "background_variant": "default"
+    },
+    "bgm": "output\\assets\\audio\\music\\bgm_calm_forest_edge_placeholder.mp3",
+    "bgm_action": "play"
+  },
+  "forest_edge_kai_origin": {
+    "title": "L'histoire de Kai",
+    "description": {
+      "text": "Kai s'appuie contre un arbre et commence à raconter : 'Je suis un voyageur, comme vous. Je cherchais une route à travers ces bois depuis des jours. Luna m'a aidé à trouver mon chemin, tout comme elle vous a aidé. Maintenant, je peux enfin rentrer.'",
+      "color": "dialogue"
+    },
+    "choices": [
+      {
+        "text": "Demander ce qui l'attend chez lui",
+        "next_scene": "forest_edge_kai_home"
+      },
+      {
+        "text": "Revenir à la conversation précédente",
+        "next_scene": "forest_edge_kai_dialogue"
+      },
+      {
+        "text": "Your journey ends here",
+        "next_scene": "end"
+      }
+    ],
+    "metadata": {
+      "location_id": "forest_edge",
+      "chapter": "The Traveler's Path",
+      "first_visit_only": false
+    },
+    "location_id": "forest_edge",
+    "characters_visible": [
+      "luna",
+      "kai"
+    ],
+    "speaker_expression": "neutral",
+    "character_expressions": {
+      "luna": "neutral",
+      "kai": "neutral"
+    },
+    "character_positions": {
+      "luna": "left",
+      "kai": "center"
+    },
+    "transition_type": "fade",
+    "assets": {
+      "background_variant": "default"
+    },
+    "bgm": "output\\assets\\audio\\music\\bgm_calm_forest_edge_placeholder.mp3",
+    "bgm_action": "play"
+  },
+  "forest_edge_kai_home": {
+    "title": "Le chemin du retour",
+    "description": {
+      "text": "'Ma famille m'attend', explique Kai doucement. 'Ils doivent s'inquiéter. Ces bois peuvent être déroutants, mais avec un bon guide, on finit toujours par en sortir.' Il regarde vers la sortie, impatiente de poursuivre son voyage.",
+      "color": "dialogue"
+    },
+    "choices": [
+      {
+        "text": "Proposer de continuer ensemble",
+        "next_scene": "forest_edge_exit_together"
+      },
+      {
+        "text": "Souhaiter bonne chance à Kai",
+        "next_scene": "forest_edge_farewell"
+      },
+      {
+        "text": "Your journey ends here",
+        "next_scene": "end"
+      }
+    ],
+    "metadata": {
+      "location_id": "forest_edge",
+      "chapter": "The Traveler's Path",
+      "first_visit_only": false
+    },
+    "location_id": "forest_edge",
+    "speaker": "kai",
+    "characters_visible": [
+      "kai"
+    ],
+    "speaker_expression": "neutral",
+    "character_expressions": {
+      "kai": "neutral"
+    },
+    "character_positions": {
+      "kai": "center"
+    },
+    "transition_type": "fade",
+    "assets": {
+      "background_variant": "default"
+    },
+    "bgm": "output\\assets\\audio\\music\\bgm_calm_forest_edge_placeholder.mp3",
+    "bgm_action": "play"
+  },
+  "forest_edge_thanks": {
+    "title": "Remerciements",
+    "description": {
+      "text": "Kai hoche la tête avec gratitude. 'Je n'ai fait que ce que n'importe qui aurait fait. Ces bois sont magnifiques, mais ils peuvent être dangereux pour ceux qui ne connaissent pas les sentiers. Je suis content de vous avoir aidé à trouver la sortie.'",
+      "color": "dialogue"
+    },
+    "choices": [
+      {
+        "text": "Continuer la conversation",
+        "next_scene": "forest_edge_kai_dialogue"
+      },
+      {
+        "text": "Observer les environs",
+        "next_scene": "forest_edge_observation"
+      },
+      {
+        "text": "Your journey ends here",
+        "next_scene": "end"
+      }
+    ],
+    "metadata": {
+      "location_id": "forest_edge",
+      "chapter": "The Traveler's Path",
+      "first_visit_only": false
+    },
+    "location_id": "forest_edge",
+    "speaker": "kai",
+    "characters_visible": [
+      "kai"
+    ],
+    "speaker_expression": "neutral",
+    "character_expressions": {
+      "kai": "neutral"
+    },
+    "character_positions": {
+      "kai": "center"
+    },
+    "transition_type": "fade",
+    "assets": {
+      "background_variant": "default"
+    },
+    "bgm": "output\\assets\\audio\\music\\bgm_calm_forest_edge_placeholder.mp3",
+    "bgm_action": "play"
+  },
+  "forest_edge_observation": {
+    "title": "La sortie des bois",
+    "description": {
+      "text": "Vous observez attentivement la lisière de la forêt. Les derniers arbres forment une arche naturelle vers un paysage plus ouvert. Un chemin de terre semble commencer juste au-delà, serpentant vers des collines lointaines. L'air sent différemment ici - moins de mousse et d'humidité, plus de terre et d'herbe.",
+      "color": "spooky"
+    },
+    "choices": [
+      {
+        "text": "Parler à Kai",
+        "next_scene": "forest_edge_kai_dialogue"
+      },
+      {
+        "text": "S'avancer vers la sortie",
+        "next_scene": "forest_edge_exit_together"
+      },
+      {
+        "text": "Hésiter et regarder en arrière",
+        "next_scene": "forest_edge_arrival"
+      },
+      {
+        "text": "Your journey ends here",
+        "next_scene": "end"
+      }
+    ],
+    "metadata": {
+      "location_id": "forest_edge",
+      "chapter": "The Traveler's Path",
+      "first_visit_only": false
+    },
+    "location_id": "forest_edge",
+    "speaker_expression": "neutral",
+    "transition_type": "fade",
+    "assets": {
+      "background_variant": "default"
+    },
+    "bgm": "output\\assets\\audio\\music\\bgm_calm_forest_edge_placeholder.mp3",
+    "bgm_action": "play"
+  },
+  "forest_edge_exit_together": {
+    "title": "Vers la liberté",
+    "description": {
+      "text": "Avec Kai à vos côtés, vous franchissez les derniers mètres qui séparent la forêt du monde extérieur. La lumière du jour vous accueille chaleureusement après l'obscurité des bois. Le chemin s'étend devant vous, promettant de nouvelles aventures. Kai vous sourit : 'Nous y sommes. La route nous attend.'",
+      "color": "success"
+    },
+    "choices": [
+      {
+        "text": "Suivre Kai sur la route",
+        "next_scene": "forest_edge_kai_home"
+      },
+      {
+        "text": "Faire une dernière pause",
+        "next_scene": "forest_edge_final_pause"
+      },
+      {
+        "text": "Your journey ends here",
+        "next_scene": "end"
+      }
+    ],
+    "metadata": {
+      "location_id": "forest_edge",
+      "chapter": "The Traveler's Path",
+      "first_visit_only": false
+    },
+    "location_id": "forest_edge",
+    "speaker": "kai",
+    "characters_visible": [
+      "kai"
+    ],
+    "speaker_expression": "neutral",
+    "character_expressions": {
+      "kai": "neutral"
+    },
+    "character_positions": {
+      "kai": "center"
+    },
+    "transition_type": "fade",
+    "assets": {
+      "background_variant": "default"
+    },
+    "bgm": "output\\assets\\audio\\music\\bgm_calm_forest_edge_placeholder.mp3",
+    "bgm_action": "play"
+  },
+  "forest_edge_farewell": {
+    "title": "Adieu à la forêt",
+    "description": {
+      "text": "Vous échangez des adieux avec Kai, qui part d'un pas décidé sur la route. Vous restez un moment à la lisière, contemplant à la fois la forêt que vous quittez et le monde qui s'ouvre devant vous. Un sentiment mélangé de nostalgie et d'anticipation vous envahit.",
+      "color": "dialogue"
+    },
+    "choices": [
+      {
+        "text": "Suivre Kai malgré tout",
+        "next_scene": "forest_edge_kai_home"
+      },
+      {
+        "text": "Retourner vers la clairière une dernière fois",
+        "next_scene": "moonlit_forest_clearing_final_return"
+      },
+      {
+        "text": "Your journey ends here",
+        "next_scene": "end"
+      }
+    ],
+    "metadata": {
+      "location_id": "forest_edge",
+      "chapter": "The Traveler's Path",
+      "first_visit_only": false
+    },
+    "location_id": "forest_edge",
+    "speaker": "kai",
+    "characters_visible": [
+      "kai"
+    ],
+    "speaker_expression": "neutral",
+    "character_expressions": {
+      "kai": "neutral"
+    },
+    "character_positions": {
+      "kai": "center"
+    },
+    "transition_type": "fade",
+    "assets": {
+      "background_variant": "default"
+    },
+    "bgm": "output\\assets\\audio\\music\\bgm_calm_forest_edge_placeholder.mp3",
+    "bgm_action": "play"
+  },
+  "forest_edge_final_pause": {
+    "title": "Dernier regard",
+    "description": {
+      "text": "Vous faites une pause à la limite exacte entre la forêt et le monde extérieur. Derrière vous, les ombres des arbres dansent doucement. Devant, la route s'étend vers l'horizon. Kai attend patiemment, comprenant que ce moment de transition mérite d'être savouré.",
+      "color": "spooky"
+    },
+    "choices": [
+      {
+        "text": "Franchir définitivement la lisière",
+        "next_scene": "forest_edge_kai_home"
+      },
+      {
+        "text": "Échanger un dernier mot avec Kai",
+        "next_scene": "forest_edge_kai_dialogue"
+      },
+      {
+        "text": "Your journey ends here",
+        "next_scene": "end"
+      }
+    ],
+    "metadata": {
+      "location_id": "forest_edge",
+      "chapter": "The Traveler's Path",
+      "first_visit_only": false
+    },
+    "location_id": "forest_edge",
+    "speaker": "kai",
+    "characters_visible": [
+      "kai"
+    ],
+    "speaker_expression": "neutral",
+    "character_expressions": {
+      "kai": "neutral"
+    },
+    "character_positions": {
+      "kai": "center"
+    },
+    "transition_type": "fade",
+    "assets": {
+      "background_variant": "default"
+    },
+    "bgm": "output\\assets\\audio\\music\\bgm_calm_forest_edge_placeholder.mp3",
+    "bgm_action": "play"
+  },
+  "moonlit_forest_clearing_return": {
+    "title": "Retour à la clairière",
+    "description": {
+      "text": "Vous décidez de retourner vers la clairière lunaire, laissant Kai continuer seul vers la sortie. Les ombres de la forêt vous enveloppent à nouveau alors que vous retrouvez le chemin familier.",
+      "color": "spooky"
+    },
+    "choices": [
+      {
+        "text": "Continuer vers la clairière",
+        "next_scene": "moonlit_forest_clearing_return"
+      },
+      {
+        "text": "Changer d'avis et rattraper Kai",
+        "next_scene": "forest_edge_arrival"
+      }
+    ],
+    "metadata": {
+      "location_id": "forest_edge",
+      "chapter": "The Traveler's Path",
+      "first_visit_only": false
+    },
+    "location_id": "forest_edge",
+    "speaker": "kai",
+    "characters_visible": [
+      "kai"
+    ],
+    "speaker_expression": "neutral",
+    "character_expressions": {
+      "kai": "neutral"
+    },
+    "character_positions": {
+      "kai": "center"
+    },
+    "transition_type": "fade",
+    "assets": {
+      "background_variant": "default"
+    },
+    "bgm": "output\\assets\\audio\\music\\bgm_calm_forest_edge_placeholder.mp3",
+    "bgm_action": "play"
+  },
+  "moonlit_forest_clearing_final_return": {
+    "title": "Dernière visite",
+    "description": {
+      "text": "Vous retournez brièvement vers la clairière, comme pour dire au revoir à la forêt qui vous a accueilli. L'atmosphère magique du lieu semble déjà plus lointaine, comme si vous étiez devenu un visiteur plutôt qu'un habitant de ces bois.",
+      "color": "spooky"
+    },
+    "choices": [
+      {
+        "text": "Retourner définitivement à la lisière",
+        "next_scene": "forest_edge_arrival"
+      }
+    ],
+    "metadata": {
+      "location_id": "forest_edge",
+      "chapter": "The Traveler's Path",
+      "first_visit_only": false
+    },
+    "location_id": "forest_edge",
+    "speaker_expression": "neutral",
+    "transition_type": "fade",
+    "assets": {
+      "background_variant": "default"
+    },
+    "bgm": "output\\assets\\audio\\music\\bgm_calm_forest_edge_placeholder.mp3",
+    "bgm_action": "play"
+  },
+  "start": {
+    "title": "Beginning",
+    "description": {
+      "text": "Your adventure begins...",
+      "color": "dialogue"
+    },
+    "choices": [
+      {
+        "text": "Begin your journey",
+        "next_scene": "moonlit_forest_clearing_main"
+      }
+    ],
+    "metadata": {
+      "location_id": "moonlit_forest_clearing"
+    },
+    "location_id": "moonlit_forest_clearing",
+    "characters_visible": [
+      "luna"
+    ],
+    "speaker_expression": "neutral",
+    "character_expressions": {
+      "luna": "neutral"
+    },
+    "character_positions": {
+      "luna": "center"
+    },
+    "transition_type": "fade",
+    "assets": {
+      "background_variant": "default"
+    },
+    "bgm": "output\\assets\\audio\\music\\bgm_calm_moonlit_forest_clearing_placeholder.mp3",
+    "bgm_action": "play"
+  },
+  "end": {
+    "title": "Victory - The End",
+    "description": {
+      "text": "Congratulations! You have completed Tiny Ren'Py Smoke Test. After you choose to follow kai toward the forest edge as he leads you safely out of the woods., peace has been restored to The Traveler's Path. Kai will remember your heroic deeds. Your legend will be told for generations to come.",
+      "color": "success"
+    },
+    "choices": [],
+    "metadata": {},
+    "speaker": "kai",
+    "characters_visible": [
+      "kai"
+    ],
+    "speaker_expression": "neutral",
+    "character_expressions": {
+      "kai": "neutral"
+    },
+    "character_positions": {
+      "kai": "center"
+    },
+    "transition_type": "fade",
+    "assets": {
+      "background_variant": "default"
+    }
+  },
+  "game_over": {
+    "title": "Defeat - Game Over",
+    "description": {
+      "text": "Your journey has come to a tragic end. The Darkness has proven too powerful. Perhaps another hero will rise to complete what you could not...",
+      "color": "error"
+    },
+    "choices": [
+      {
+        "text": "Try again from the beginning",
+        "next_scene": "start"
+      }
+    ],
+    "metadata": {
+      "location_id": "moonlit_forest_clearing"
+    },
+    "location_id": "moonlit_forest_clearing",
+    "speaker_expression": "sad",
+    "transition_type": "fade",
+    "assets": {
+      "background_variant": "default"
+    },
+    "bgm": "output\\assets\\audio\\music\\bgm_calm_moonlit_forest_clearing_placeholder.mp3",
+    "bgm_action": "play"
+  }
+}

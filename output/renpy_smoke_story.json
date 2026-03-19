@@ -1,0 +1,615 @@
+{
+    "config": {
+        "colors": {
+            "dialogue": "cyan",
+            "combat": "red",
+            "choices": "green",
+            "effects": "yellow",
+            "system": "white",
+            "error": "red",
+            "success": "green",
+            "spooky": "magenta",
+            "treasure": "yellow"
+        },
+        "title": "Untitled Story",
+        "author": "",
+        "version": "1.0.0",
+        "setting": "fantasy",
+        "visual_novel_mode": true,
+        "ui_theme": "visual_novel_dark",
+        "theme_music": "output\\assets\\audio\\music\\bgm_epic_main_theme_placeholder.mp3",
+        "menu_music": "output\\assets\\audio\\music\\bgm_calm_menu_placeholder.mp3",
+        "default_bgm": "output\\assets\\audio\\music\\bgm_epic_main_theme_placeholder.mp3",
+        "menu_background": "output\\assets\\images\\ui_menu_bg_1773873902460.png",
+        "title_background": "output\\assets\\images\\ui_title_bg_1773873902404.png",
+        "dialogue_box_image": "",
+        "text_speed": 30,
+        "auto_advance": false,
+        "auto_advance_delay": 2.0,
+        "max_characters_on_screen": 3,
+        "character_scale": 1.0,
+        "default_transition": "fade",
+        "transition_duration": 0.5,
+        "enable_gallery": true,
+        "enable_music_room": true,
+        "character_assets": {
+            "luna": {
+                "neutral": "output\\assets\\images\\characters\\luna\\char_luna_neutral_1773873901575.png",
+                "happy": "output\\assets\\images\\characters\\luna\\char_luna_happy_1773873901603.png",
+                "sad": "output\\assets\\images\\characters\\luna\\char_luna_sad_1773873901636.png",
+                "angry": "output\\assets\\images\\characters\\luna\\char_luna_angry_1773873901680.png",
+                "surprised": "output\\assets\\images\\characters\\luna\\char_luna_surprised_1773873901710.png",
+                "thinking": "output\\assets\\images\\characters\\luna\\char_luna_thinking_1773873901742.png",
+                "embarrassed": "output\\assets\\images\\characters\\luna\\char_luna_embarrassed_1773873901774.png"
+            },
+            "kai": {
+                "neutral": "output\\assets\\images\\characters\\kai\\char_kai_neutral_1773873901588.png",
+                "happy": "output\\assets\\images\\characters\\kai\\char_kai_happy_1773873901619.png",
+                "sad": "output\\assets\\images\\characters\\kai\\char_kai_sad_1773873901655.png",
+                "angry": "output\\assets\\images\\characters\\kai\\char_kai_angry_1773873901696.png",
+                "surprised": "output\\assets\\images\\characters\\kai\\char_kai_surprised_1773873901728.png",
+                "thinking": "output\\assets\\images\\characters\\kai\\char_kai_thinking_1773873901758.png",
+                "embarrassed": "output\\assets\\images\\characters\\kai\\char_kai_embarrassed_1773873901788.png"
+            }
+        },
+        "location_assets": {
+            "moonlit_forest_clearing": {
+                "default": "output\\assets\\images\\backgrounds\\moonlit_forest_clearing\\bg_moonlit_forest_clearing_day_1773873901852.png",
+                "day": "output\\assets\\images\\backgrounds\\moonlit_forest_clearing\\bg_moonlit_forest_clearing_day_1773873902029.png",
+                "night": "output\\assets\\images\\backgrounds\\moonlit_forest_clearing\\bg_moonlit_forest_clearing_night_1773873902157.png",
+                "evening": "output\\assets\\images\\backgrounds\\moonlit_forest_clearing\\bg_moonlit_forest_clearing_evening_1773873902282.png"
+            },
+            "forest_edge": {
+                "default": "output\\assets\\images\\backgrounds\\forest_edge\\bg_forest_edge_day_1773873901919.png",
+                "day": "output\\assets\\images\\backgrounds\\forest_edge\\bg_forest_edge_day_1773873902096.png",
+                "night": "output\\assets\\images\\backgrounds\\forest_edge\\bg_forest_edge_night_1773873902217.png",
+                "evening": "output\\assets\\images\\backgrounds\\forest_edge\\bg_forest_edge_evening_1773873902344.png"
+            }
+        },
+        "assets_path": "assets/",
+        "images_path": "assets/images/",
+        "audio_path": "assets/audio/",
+        "items": [],
+        "skills": [],
+        "quests": [],
+        "achievements": [],
+        "encounters": [],
+        "narrative_paths": [],
+        "endings": [],
+        "total_chapters": 1,
+        "ui_sounds": {
+            "click": "output\\assets\\audio\\sfx\\ui_click_placeholder.mp3"
+        }
+    },
+    "moonlit_forest_clearing": {
+        "title": "La Clairière au Clair de Lune",
+        "description": {
+            "text": "Vous arrivez dans une clairière de forêt baignée de lumière lunaire. La lumière argentée filtre à travers les branches, créant des ombres dansantes sur l'herbe douce et la mousse. L'atmosphère est paisible et naturelle. Deux êtres se tiennent dans la clairière : Luna, un esprit forestier doux, et Kai, un voyageur cherchant son chemin.",
+            "color": "spooky"
+        },
+        "choices": [
+            {
+                "text": "Parler à Luna",
+                "next_scene": "dialogue_luna_greeting"
+            },
+            {
+                "text": "Parler à Kai",
+                "next_scene": "dialogue_kai_greeting"
+            },
+            {
+                "text": "Marcher vers la lisière de la forêt",
+                "next_scene": "forest_edge_departure"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_luna_greeting": {
+        "title": "Parler à Luna",
+        "description": {
+            "text": "Luna: 'Bienvenue, voyageur. La lumière de la lune caresse doucement cette clairière. Je suis Luna, un esprit de cette forêt.'\n\nSon aura émet une lueur douce et apaisante. Elle vous regarde avec bienveillance, attendant votre parole.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Qui êtes-vous ?",
+                "next_scene": "dialogue_luna_who"
+            },
+            {
+                "text": "Cette clairière est si paisible...",
+                "next_scene": "dialogue_luna_clearing"
+            },
+            {
+                "text": "Connaissez-vous un chemin ?",
+                "next_scene": "dialogue_luna_path"
+            },
+            {
+                "text": "Au revoir, Luna.",
+                "next_scene": "moonlit_forest_clearing"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "moonlit_forest_clearing"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_luna_who": {
+        "title": "Parler à Luna",
+        "description": {
+            "text": "Luna: 'Je suis un esprit de la forêt, né des rayons de lune et des murmures des arbres. Je protège cet endroit et guide ceux qui s'y perdent avec douceur.'\n\nUn sourire tranquille éclaire son visage. 'La forêt parle à ceux qui savent écouter.'",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Cette clairière est si paisible...",
+                "next_scene": "dialogue_luna_clearing"
+            },
+            {
+                "text": "Connaissez-vous un chemin ?",
+                "next_scene": "dialogue_luna_path"
+            },
+            {
+                "text": "Retourner à la conversation précédente",
+                "next_scene": "dialogue_luna_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "moonlit_forest_clearing"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_luna_clearing": {
+        "title": "Parler à Luna",
+        "description": {
+            "text": "Luna: 'Oui... c'est un sanctuaire. Ici, la nuit n'est pas effrayante. Elle enveloppe, elle console. Regarde cette fleur.'\n\nElle désigne doucement une fleur qui émet une lueur bleutée à ses pieds. 'Elle ne s'épanouit que sous la lumière lunaire. Elle peut éclairer un chemin, pour ceux qui choisissent de rester et d'écouter la paix de la forêt.'",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Suivre la lumière de la fleur ?",
+                "next_scene": "dialogue_luna_flower_path"
+            },
+            {
+                "text": "Qui êtes-vous ?",
+                "next_scene": "dialogue_luna_who"
+            },
+            {
+                "text": "Connaissez-vous un chemin ?",
+                "next_scene": "dialogue_luna_path"
+            },
+            {
+                "text": "Retourner à la conversation précédente",
+                "next_scene": "dialogue_luna_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "moonlit_forest_clearing"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_luna_path": {
+        "title": "Parler à Luna",
+        "description": {
+            "text": "Luna: 'Il y a toujours un chemin. Le mien est ici, dans la forêt. Il suit la douce lumière, les ombres amies, le calme. Kai, le voyageur que tu as vu, cherche lui aussi un chemin. Le sien mène vers la lisière, vers le monde au-delà des arbres.'\n\nElle semble réfléchir. 'Chaque chemin a sa propre beauté. Lequel résonne avec ton cœur ?'",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Parlez-moi de votre chemin.",
+                "next_scene": "dialogue_luna_flower_path"
+            },
+            {
+                "text": "Que pensez-vous du chemin de Kai ?",
+                "next_scene": "dialogue_luna_kai_path"
+            },
+            {
+                "text": "Cette clairière est si paisible...",
+                "next_scene": "dialogue_luna_clearing"
+            },
+            {
+                "text": "Retourner à la conversation précédente",
+                "next_scene": "dialogue_luna_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "moonlit_forest_clearing"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_luna_flower_path": {
+        "title": "Parler à Luna",
+        "description": {
+            "text": "Luna: 'Si tu le souhaites, je peux te montrer. La fleur lumineuse éclaire un sentier secret, fait de mousse et de clair de lune. Il ne mène pas \"hors\" de la forêt, mais plus profondément en son cœur. La nuit y est paisible, et chaque pas est une écoute.'\n\nElle tend la main vers le sentier à peine visible. 'Veux-tu marcher avec moi sur ce chemin ?'",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Oui, montrez-moi le chemin de la fleur.",
+                "next_scene": "dialogue_kai_magie"
+            },
+            {
+                "text": "Pas maintenant, peut-être plus tard.",
+                "next_scene": "dialogue_luna_greeting"
+            },
+            {
+                "text": "Que pensez-vous du chemin de Kai ?",
+                "next_scene": "dialogue_luna_kai_path"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "moonlit_forest_clearing"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_luna_kai_path": {
+        "title": "Parler à Luna",
+        "description": {
+            "text": "Luna: 'Kai est un bon voyageur. Son chemin est droit, sûr. Il connaît les sentiers qui mènent à la sortie des bois. Si ton désir est de retrouver la route connue, de quitter l'obscurité des arbres, alors suis-le. Il te guidera avec assurance.'\n\nIl n'y a aucune jalousie dans sa voix, seulement une acceptation tranquille. 'La forêt accueille et la forêt laisse partir.'",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Parlez-moi de votre chemin.",
+                "next_scene": "dialogue_luna_flower_path"
+            },
+            {
+                "text": "Cette clairière est si paisible...",
+                "next_scene": "dialogue_luna_clearing"
+            },
+            {
+                "text": "Retourner à la conversation précédente",
+                "next_scene": "dialogue_luna_greeting"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "moonlit_forest_clearing"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_kai_greeting": {
+        "title": "Parler à Kai",
+        "description": {
+            "text": "Kai, le voyageur, vous regarde avec un mélange de curiosité et de lassitude. 'Je cherche moi aussi mon chemin... la route vers chez moi semble s'être effacée de ma mémoire. Cette clairière est un croisement, un endroit où les chemins se décident.'\n\nIl attend votre réponse.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Pourquoi cherches-tu ton chemin ?",
+                "next_scene": "dialogue_kai_chemin"
+            },
+            {
+                "text": "Connais-tu Luna ?",
+                "next_scene": "dialogue_kai_luna"
+            },
+            {
+                "text": "Tu proposes une autre voie ?",
+                "next_scene": "dialogue_kai_voie"
+            },
+            {
+                "text": "Quitter la conversation",
+                "next_scene": "moonlit_forest_clearing"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "moonlit_forest_clearing"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_kai_chemin": {
+        "title": "Parler à Kai - Le chemin",
+        "description": {
+            "text": "Kai soupire, son regard se perdant vers la lisière de la forêt. 'Chaque voyageur a sa propre boussole intérieure. La mienne m'indique la sortie des bois, un sentier sûr vers les terres connues. Rester ici, sous la lune... c'est beau, mais ce n'est pas avancer.'\n\nIl se tourne vers vous, comme pour mesurer votre réaction.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Et si je te suivais ?",
+                "next_scene": "dialogue_kai_suivre"
+            },
+            {
+                "text": "Revenir à d'autres sujets",
+                "next_scene": "dialogue_kai_greeting"
+            },
+            {
+                "text": "Quitter la conversation",
+                "next_scene": "moonlit_forest_clearing"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "moonlit_forest_clearing"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_kai_luna": {
+        "title": "Parler à Kai - À propos de Luna",
+        "description": {
+            "text": "'Luna ?' Kai esquisse un sourire léger. 'C'est un esprit de cette clairière. Elle voit la beauté de l'instant, la paix de la nuit. Moi, je vois la route à parcourir. Nos chemins diffèrent, mais tous deux sont valables. Elle vous montrera une fleur lumineuse... une belle compagnie pour qui choisit de rester.'\n\nIl semble à la fois respectueux et déterminé dans sa propre voie.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Tu ne crois pas à sa magie ?",
+                "next_scene": "dialogue_kai_magie"
+            },
+            {
+                "text": "Revenir à d'autres sujets",
+                "next_scene": "dialogue_kai_greeting"
+            },
+            {
+                "text": "Quitter la conversation",
+                "next_scene": "moonlit_forest_clearing"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "moonlit_forest_clearing"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_kai_voie": {
+        "title": "Parler à Kai - L'autre voie",
+        "description": {
+            "text": "'Je propose simplement une alternative,' explique Kai d'une voix calme mais ferme. 'La lisière de la forêt n'est pas loin. Je peux vous y conduire, en sécurité. Parfois, avancer signifie quitter un endroit paisible pour retrouver son propre sentier. C'est ce que je fais.'\n\nIl tend la main en direction des arbres plus sombres à l'opposé de la clairière.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Montre-moi la sortie.",
+                "next_scene": "dialogue_kai_magie"
+            },
+            {
+                "text": "Revenir à d'autres sujets",
+                "next_scene": "dialogue_kai_greeting"
+            },
+            {
+                "text": "Quitter la conversation",
+                "next_scene": "moonlit_forest_clearing"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "moonlit_forest_clearing"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_kai_suivre": {
+        "title": "Parler à Kai - Le suivre",
+        "description": {
+            "text": "Un éclair de détermination passe dans les yeux de Kai. 'Bien. Marcher avec un autre rend le voyage moins solitaire. Je connais les sentiers, les pièges des racines et les endroits où la lumière perce. Suivez-moi, et je vous mènerai hors de ces bois.'\n\nIl fait un pas vers la lisière, prêt à partir.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Allons-y.",
+                "next_scene": "dialogue_kai_magie"
+            },
+            {
+                "text": "Attends, je réfléchis encore.",
+                "next_scene": "dialogue_kai_greeting"
+            },
+            {
+                "text": "Quitter la conversation",
+                "next_scene": "moonlit_forest_clearing"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "moonlit_forest_clearing"
+            },
+            {
+                "text": "Suivre Kai vers la lisière de la forêt",
+                "next_scene": "forest_edge_kai_arrival",
+                "effect": null
+            },
+            {
+                "text": "Poursuivre le chemin avec Kai jusqu'à la lisière",
+                "next_scene": "forest_edge_kai_dialogue",
+                "effect": null
+            },
+            {
+                "text": "Examiner la frontière entre la forêt et le monde extérieur",
+                "next_scene": "forest_edge_examination",
+                "effect": null
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "dialogue_kai_magie": {
+        "title": "Parler à Kai - La magie",
+        "description": {
+            "text": "'La magie de Luna est réelle,' concède Kai sans hésitation. 'Elle est celle de l'endroit, de l'acceptation. La mienne est celle du mouvement, du départ. Ce n'est pas une question de croyance, mais de direction. Choisissez la vôtre.'\n\nSon ton n'est pas conflictuel, mais il marque clairement la différence entre leurs natures.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Je comprends mieux.",
+                "next_scene": "dialogue_kai_greeting"
+            },
+            {
+                "text": "Quitter la conversation",
+                "next_scene": "moonlit_forest_clearing"
+            },
+            {
+                "text": "End conversation",
+                "next_scene": "moonlit_forest_clearing"
+            },
+            {
+                "text": "Tenter une magie risquée (risque d'échec)",
+                "next_scene": "game_over",
+                "effect": null
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "forest_edge_kai_arrival": {
+        "title": "La Lisière de la Forêt",
+        "description": {
+            "text": "Vous arrivez à la lisière de la forêt, guidé par Kai. Les arbres commencent à s'éclaircir, laissant entrevoir la lumière pâle du monde au-delà. C'est un point de transition, la frontière entre le royaume mystérieux des bois et le chemin qui mène ailleurs. Kai s'arrête et se tourne vers vous.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Parler à Kai",
+                "next_scene": "forest_edge_kai_dialogue"
+            },
+            {
+                "text": "Examiner la lisière",
+                "next_scene": "forest_edge_examination"
+            },
+            {
+                "text": "Your journey ends here",
+                "next_scene": "end"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "forest_edge_kai_dialogue": {
+        "title": "Conversation avec Kai",
+        "description": {
+            "text": "Kai vous regarde avec un sourire rassurant. 'Voilà, nous y sommes. La forêt s'arrête ici. Si vous continuez tout droit, vous trouverez le chemin qui mène vers les terres habitées. Je dois poursuivre ma route, mais vous êtes en sécurité maintenant.'",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Le remercier et continuer",
+                "next_scene": "forest_edge_departure"
+            },
+            {
+                "text": "Retourner à la lisière",
+                "next_scene": "forest_edge_kai_arrival"
+            },
+            {
+                "text": "Your journey ends here",
+                "next_scene": "end"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "forest_edge_examination": {
+        "title": "À la Frontière des Bois",
+        "description": {
+            "text": "Vous observez attentivement la lisière. D'un côté, l'ombre dense et mystérieuse de la forêt, avec ses murmures et ses lueurs de lune filtrant à travers les branches. De l'autre, un paysage plus ouvert, où la lumière naturelle commence à dominer. C'est une véritable frontière entre deux mondes.",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Retourner vers Kai",
+                "next_scene": "forest_edge_kai_arrival"
+            },
+            {
+                "text": "S'aventurer vers l'extérieur",
+                "next_scene": "forest_edge_departure"
+            },
+            {
+                "text": "Your journey ends here",
+                "next_scene": "end"
+            },
+            {
+                "text": "S'aventurer dans la zone dangereuse",
+                "next_scene": "game_over",
+                "effect": null
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "forest_edge_departure": {
+        "title": "Le Départ",
+        "description": {
+            "text": "Vous faites vos adieux à Kai et franchissez la lisière. Les derniers arbres de la forêt s'estompent derrière vous alors que vous entrez dans un paysage plus ouvert. Le chemin de Kai vous a mené en sécurité hors des bois, comme promis. L'aventure dans la forêt au clair de lune se termine ici.",
+            "color": "success"
+        },
+        "choices": [
+            {
+                "text": "Regarder une dernière fois la forêt",
+                "next_scene": "forest_edge_final_view"
+            },
+            {
+                "text": "Your journey ends here",
+                "next_scene": "end"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "forest_edge_final_view": {
+        "title": "Dernier Regard",
+        "description": {
+            "text": "En vous retournant, vous voyez la forêt se découper contre le ciel. Les souvenirs de la clairière au clair de lune, de Luna et de sa fleur lumineuse, et de la guidance de Kai vous reviennent. La forêt semble maintenant lointaine, paisible, presque rêvée.",
+            "color": "spooky"
+        },
+        "choices": [
+            {
+                "text": "Poursuivre votre route",
+                "next_scene": "forest_edge_departure"
+            },
+            {
+                "text": "Your journey ends here",
+                "next_scene": "end"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "start": {
+        "title": "Beginning",
+        "description": {
+            "text": "Your adventure begins...",
+            "color": "dialogue"
+        },
+        "choices": [
+            {
+                "text": "Begin your journey",
+                "next_scene": "moonlit_forest_clearing"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "end": {
+        "title": "Victory - The End",
+        "description": {
+            "text": "Congratulations! You have completed Tiny Ren'Py Smoke Test. After conclusion du chemin de kai. kai vous a mené en sécurité jusqu'à la lisière de la forêt. vous avez trouvé votre chemin hors des bois et l'histoire se termine., peace has been restored to La Sortie des Bois. Kai will remember your heroic deeds. Your legend will be told for generations to come.",
+            "color": "success"
+        },
+        "choices": [],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    },
+    "game_over": {
+        "title": "Defeat - Game Over",
+        "description": {
+            "text": "Your journey has come to a tragic end. The Darkness has proven too powerful. Perhaps another hero will rise to complete what you could not...",
+            "color": "error"
+        },
+        "choices": [
+            {
+                "text": "Try again from the beginning",
+                "next_scene": "start"
+            }
+        ],
+        "transition_type": "fade",
+        "speaker_expression": "neutral"
+    }
+}

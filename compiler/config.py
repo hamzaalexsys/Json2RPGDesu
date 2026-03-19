@@ -4,17 +4,63 @@ Configuration management for the Narrative-to-Engine Compiler.
 Handles API keys, database paths, and runtime settings.
 """
 
-import os
 import hashlib
+import os
 from dataclasses import dataclass, field
-from typing import Optional, Dict, TYPE_CHECKING
 from pathlib import Path
+from typing import Dict, List, Optional, TYPE_CHECKING
 
 # Import BudgetConfig - use lazy import to avoid circular imports
 if TYPE_CHECKING:
     from compiler.budget import BudgetConfig as BudgetConfigType
 
-from typing import List
+REPO_ROOT = Path(__file__).resolve().parent.parent
+ENV_FILE = REPO_ROOT / ".env"
+
+
+def _load_env_file(path: Path) -> None:
+    """Load a simple .env file without overriding already-exported variables."""
+    if not path.exists():
+        return
+
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip("'\"")
+
+        if key and key not in os.environ:
+            os.environ[key] = value
+
+
+def _env_bool(name: str, default: bool = False) -> bool:
+    """Parse a boolean environment variable."""
+    return os.getenv(name, str(default)).lower() in ("1", "true", "yes", "on")
+
+
+def _env_float(name: str, default: Optional[float] = None) -> Optional[float]:
+    """Parse an optional float environment variable."""
+    raw = os.getenv(name)
+    if raw is None or raw == "":
+        return default
+    try:
+        return float(raw)
+    except ValueError:
+        return default
+
+
+def _split_env_list(name: str) -> List[str]:
+    """Parse a comma-separated list from the environment."""
+    raw = os.getenv(name, "")
+    if not raw:
+        return []
+    return [item.strip() for item in raw.split(",") if item.strip()]
+
+
+_load_env_file(ENV_FILE)
 
 
 # Default per-agent token budgets
@@ -39,10 +85,7 @@ DEFAULT_AGENT_TOKENS: Dict[str, int] = {
 class LLMConfig:
     """Configuration for the LLM API client."""
     api_url: str = "https://llm.chutes.ai/v1/chat/completions"
-    api_token: str = field(default_factory=lambda: os.getenv(
-        "CHUTES_API_TOKEN",
-        "cpk_c1486f7a17a841c2b0480325443111e1.7ed0447fcd275f499079139ed385070c.ss25X7S7SM9sBFvFTFprJnRohcjp1u6R"
-    ))
+    api_token: str = field(default_factory=lambda: os.getenv("CHUTES_API_TOKEN", ""))
     model: str = "deepseek-ai/DeepSeek-V3.2-TEE"
     # Increased default - DeepSeek-V3 supports up to 64K output tokens
     max_tokens: int = 32768
@@ -205,9 +248,19 @@ class ImageGenConfig:
     """Configuration for AI image generation (Visual Novel assets)."""
     enabled: bool = True
     
+    # Placeholder mode - when True, no API calls are made and placeholder results are returned
+    # This allows the compiler and game engine to proceed without requiring image API keys
+    placeholder_mode: bool = field(default_factory=lambda: _env_bool("IMAGE_PLACEHOLDER_MODE", False))
+    require_live_images: bool = field(
+        default_factory=lambda: _env_bool(
+            "REQUIRE_LIVE_IMAGE_ASSETS",
+            _env_bool("IMAGE_REQUIRE_LIVE_VALIDATION", False),
+        )
+    )
+    
     # Provider settings - supports multiple providers with fallback
-    provider: str = field(default_factory=lambda: os.getenv("IMAGE_GEN_PROVIDER", "dalle"))  # dalle, stable_diffusion, replicate
-    fallback_provider: str = field(default_factory=lambda: os.getenv("IMAGE_GEN_FALLBACK", "replicate"))
+    provider: str = field(default_factory=lambda: os.getenv("IMAGE_GEN_PROVIDER", "openrouter"))  # openrouter, google, dalle, stable_diffusion, replicate
+    fallback_provider: str = field(default_factory=lambda: os.getenv("IMAGE_GEN_FALLBACK", "google"))
     
     # Style settings
     style_preset: str = "anime"  # anime, realistic, painterly, pixel_art, watercolor
@@ -229,6 +282,18 @@ class ImageGenConfig:
     background_size: str = "1920x1080"  # Wide for backgrounds
     
     # API Keys (loaded from environment)
+    openrouter_api_key: str = field(default_factory=lambda: os.getenv("OPENROUTER_API_KEY", ""))
+    openrouter_image_model: str = field(default_factory=lambda: os.getenv("OPENROUTER_IMAGE_MODEL", "google/gemini-3.1-flash-image-preview"))
+    openrouter_app_name: str = field(default_factory=lambda: os.getenv("OPENROUTER_APP_NAME", "Json2RPGDesu"))
+    openrouter_http_referer: str = field(default_factory=lambda: os.getenv("OPENROUTER_HTTP_REFERER", ""))
+    openrouter_preferred_providers: List[str] = field(default_factory=lambda: _split_env_list("OPENROUTER_PREFERRED_PROVIDERS"))
+    openrouter_max_price_prompt: Optional[float] = field(default_factory=lambda: _env_float("OPENROUTER_MAX_PRICE_PROMPT"))
+    openrouter_max_price_completion: Optional[float] = field(default_factory=lambda: _env_float("OPENROUTER_MAX_PRICE_COMPLETION"))
+    openrouter_max_price_image: Optional[float] = field(default_factory=lambda: _env_float("OPENROUTER_MAX_PRICE_IMAGE"))
+    openrouter_input_cost_per_million_tokens: float = field(default_factory=lambda: _env_float("OPENROUTER_INPUT_COST_PER_MILLION_TOKENS", 0.0) or 0.0)
+    openrouter_output_cost_per_million_tokens: float = field(default_factory=lambda: _env_float("OPENROUTER_OUTPUT_COST_PER_MILLION_TOKENS", 0.0) or 0.0)
+    openrouter_image_cost_usd: float = field(default_factory=lambda: _env_float("OPENROUTER_IMAGE_COST_USD", 0.0) or 0.0)
+    google_api_key: str = field(default_factory=lambda: os.getenv("GOOGLE_API_KEY", ""))
     openai_api_key: str = field(default_factory=lambda: os.getenv("OPENAI_API_KEY", ""))
     replicate_api_token: str = field(default_factory=lambda: os.getenv("REPLICATE_API_TOKEN", ""))
     stability_api_key: str = field(default_factory=lambda: os.getenv("STABILITY_API_KEY", ""))
@@ -249,6 +314,10 @@ class ImageGenConfig:
     def get_provider_api_key(self, provider: str) -> str:
         """Get API key for a specific provider."""
         key_map = {
+            "openrouter": self.openrouter_api_key,
+            "google": self.google_api_key,
+            "gemini": self.google_api_key,
+            "imagen": self.google_api_key,
             "dalle": self.openai_api_key,
             "openai": self.openai_api_key,
             "replicate": self.replicate_api_token,
@@ -257,15 +326,34 @@ class ImageGenConfig:
         }
         return key_map.get(provider.lower(), "")
 
+    def get_model_pricing(self, provider: str, model: str = "") -> Dict[str, float]:
+        """Return configurable pricing metadata for the active model."""
+        if provider.lower() != "openrouter":
+            return {
+                "input_per_million_tokens_usd": 0.0,
+                "output_per_million_tokens_usd": 0.0,
+                "image_usd": 0.0,
+            }
+
+        return {
+            "input_per_million_tokens_usd": self.openrouter_input_cost_per_million_tokens,
+            "output_per_million_tokens_usd": self.openrouter_output_cost_per_million_tokens,
+            "image_usd": self.openrouter_image_cost_usd,
+        }
+
 
 @dataclass
 class SoundGenConfig:
     """Configuration for AI sound/music generation (Visual Novel audio assets)."""
     enabled: bool = True
     
+    # Placeholder mode - when True, no API calls are made and placeholder results are returned
+    # This allows the compiler and game engine to proceed without requiring sound API keys
+    placeholder_mode: bool = field(default_factory=lambda: _env_bool("SOUND_PLACEHOLDER_MODE", True))
+    
     # Provider settings
-    sfx_provider: str = field(default_factory=lambda: os.getenv("SFX_PROVIDER", "elevenlabs"))  # elevenlabs, freesound
-    music_provider: str = field(default_factory=lambda: os.getenv("MUSIC_PROVIDER", "suno"))  # suno, mubert
+    sfx_provider: str = field(default_factory=lambda: os.getenv("SFX_PROVIDER", "placeholder"))  # elevenlabs, placeholder
+    music_provider: str = field(default_factory=lambda: os.getenv("MUSIC_PROVIDER", "placeholder"))  # suno, mubert, placeholder
     
     # Output settings
     output_dir: Path = field(default_factory=lambda: Path("output/assets/audio"))
@@ -353,6 +441,41 @@ class VisualNovelConfig:
     character_positions: List[str] = field(default_factory=lambda: ["left", "center", "right"])
 
 
+@dataclass
+class RenPyConfig:
+    """Configuration for Ren'Py export and build automation."""
+    sdk_path: Path = field(default_factory=lambda: Path(os.getenv("RENPY_SDK_PATH", "")).expanduser())
+    projects_dir: Path = field(default_factory=lambda: Path(os.getenv("RENPY_PROJECTS_DIR", "output/renpy")))
+    dist_dir: Path = field(default_factory=lambda: Path(os.getenv("RENPY_DIST_DIR", "output/dist")))
+
+    def __post_init__(self):
+        self.projects_dir.mkdir(parents=True, exist_ok=True)
+        self.dist_dir.mkdir(parents=True, exist_ok=True)
+
+    @property
+    def configured(self) -> bool:
+        """Return True when the SDK root is configured and exists."""
+        return bool(str(self.sdk_path)) and self.sdk_path.exists()
+
+    @property
+    def renpy_script(self) -> Path:
+        """Path to renpy.py inside the SDK."""
+        return self.sdk_path / "renpy.py"
+
+    @property
+    def python_executable(self) -> Path:
+        """Best-effort path to the bundled Ren'Py Python runtime."""
+        candidates = [
+            self.sdk_path / "lib" / "py3-windows-x86_64" / "python.exe",
+            self.sdk_path / "lib" / "py3-linux-x86_64" / "python",
+            self.sdk_path / "lib" / "py3-mac-universal" / "python",
+        ]
+        for candidate in candidates:
+            if candidate.exists():
+                return candidate
+        return candidates[0]
+
+
 def _default_budget_config():
     """Lazy import to avoid circular dependency."""
     from compiler.budget import BudgetConfig
@@ -374,6 +497,7 @@ class CompilerConfig:
     image_gen: ImageGenConfig = field(default_factory=ImageGenConfig)
     sound_gen: SoundGenConfig = field(default_factory=SoundGenConfig)
     visual_novel: VisualNovelConfig = field(default_factory=VisualNovelConfig)
+    renpy: RenPyConfig = field(default_factory=RenPyConfig)
     
     # Output settings
     output_path: Path = field(default_factory=lambda: Path("output"))
@@ -449,4 +573,3 @@ def set_config(config: CompilerConfig) -> None:
     """Set the global configuration instance."""
     global _config
     _config = config
-

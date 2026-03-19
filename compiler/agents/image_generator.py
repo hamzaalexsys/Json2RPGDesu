@@ -25,6 +25,7 @@ from compiler.providers.image_providers import (
     get_image_provider,
 )
 from compiler.schemas.game_schema import CharacterAssets, LocationAssets, UIAssets
+from compiler.utils.image_postprocessing import postprocess_character_sprite
 
 # Import logging with fallback
 try:
@@ -42,6 +43,7 @@ class CharacterSpriteSet:
     character_name: str
     expressions: Dict[str, str] = field(default_factory=dict)  # expression -> path
     generation_prompts: Dict[str, str] = field(default_factory=dict)
+    generation_metadata: Dict[str, Dict[str, Any]] = field(default_factory=dict)
     failed_expressions: List[str] = field(default_factory=list)
 
 
@@ -52,6 +54,7 @@ class BackgroundSet:
     location_name: str
     variants: Dict[str, str] = field(default_factory=dict)  # variant -> path
     generation_prompts: Dict[str, str] = field(default_factory=dict)
+    generation_metadata: Dict[str, Dict[str, Any]] = field(default_factory=dict)
 
 
 class ImageGeneratorAgent(BaseAgent):
@@ -101,20 +104,47 @@ class ImageGeneratorAgent(BaseAgent):
     
     async def _get_provider(self, use_fallback: bool = False) -> ImageProvider:
         """Get the appropriate image provider."""
+        provider_name = self._image_config.fallback_provider if use_fallback else self._image_config.provider
+
         if use_fallback:
             if self._fallback_provider is None:
                 self._fallback_provider = get_image_provider(
-                    self._image_config.fallback_provider,
+                    provider_name,
                     self._image_config.output_dir,
+                    api_key=self._image_config.get_provider_api_key(provider_name),
+                    placeholder_mode=self._image_config.placeholder_mode,
+                    **self._get_provider_kwargs(provider_name),
                 )
             return self._fallback_provider
         
         if self._primary_provider is None:
             self._primary_provider = get_image_provider(
-                self._image_config.provider,
+                provider_name,
                 self._image_config.output_dir,
+                api_key=self._image_config.get_provider_api_key(provider_name),
+                placeholder_mode=self._image_config.placeholder_mode,
+                **self._get_provider_kwargs(provider_name),
             )
         return self._primary_provider
+
+    def _get_provider_kwargs(self, provider_name: str) -> Dict[str, Any]:
+        """Return provider-specific constructor kwargs from config."""
+        provider_name = provider_name.lower()
+        if provider_name == "openrouter":
+            return {
+                "model": self._image_config.openrouter_image_model,
+                "app_name": self._image_config.openrouter_app_name,
+                "http_referer": self._image_config.openrouter_http_referer,
+                "preferred_providers": self._image_config.openrouter_preferred_providers,
+                "max_price_prompt": self._image_config.openrouter_max_price_prompt,
+                "max_price_completion": self._image_config.openrouter_max_price_completion,
+                "max_price_image": self._image_config.openrouter_max_price_image,
+                "pricing": self._image_config.get_model_pricing(
+                    provider_name,
+                    self._image_config.openrouter_image_model,
+                ),
+            }
+        return {}
     
     async def close(self):
         """Close provider connections."""
@@ -153,6 +183,99 @@ class ImageGeneratorAgent(BaseAgent):
         }
         
         logger.info(f"Style guide set: {art_style} style")
+
+    @staticmethod
+    def _merge_references(*reference_sets: Any) -> List[Any]:
+        """Merge reference lists while preserving order and avoiding duplicates."""
+        merged: List[Any] = []
+        seen: set[str] = set()
+        for reference_set in reference_sets:
+            for reference in reference_set or []:
+                marker = str(reference)
+                if marker in seen:
+                    continue
+                seen.add(marker)
+                merged.append(reference)
+        return merged
+
+    @staticmethod
+    def _build_asset_provenance(
+        result: ImageGenerationResult,
+        logical_key: str,
+        asset_type: str,
+        **extra: Any,
+    ) -> Dict[str, Any]:
+        """Normalize provider result metadata into a manifest-friendly structure."""
+        metadata = dict(result.metadata or {})
+        return {
+            "logical_key": logical_key,
+            "asset_type": asset_type,
+            "path": result.image_path or "",
+            "provider": result.provider,
+            "placeholder": bool(metadata.get("placeholder", False)),
+            "model": metadata.get("model", ""),
+            "generation_time_ms": result.generation_time_ms,
+            "cost_estimate_usd": result.cost_estimate_usd,
+            "references_used": metadata.get("references_used", 0),
+            "usage": metadata.get("usage", {}),
+            **extra,
+        }
+
+    @staticmethod
+    def _merge_asset_provenance(
+        destination: Dict[str, Dict[str, Any]],
+        records: Dict[str, Dict[str, Any]],
+    ) -> None:
+        """Merge provenance records using their logical keys as the canonical map key."""
+        for fallback_key, metadata in (records or {}).items():
+            if not isinstance(metadata, dict):
+                continue
+            logical_key = str(metadata.get("logical_key") or fallback_key).strip()
+            if not logical_key:
+                continue
+            destination[logical_key] = metadata
+
+    def _postprocess_character_result(
+        self,
+        result: ImageGenerationResult,
+        character_id: str,
+        expression: str,
+    ) -> Dict[str, Any]:
+        """Clean and normalize a live-generated sprite before persisting it."""
+        if not result.success or not result.image_path:
+            return {}
+
+        metadata = dict(result.metadata or {})
+        if metadata.get("placeholder"):
+            return {}
+
+        try:
+            processed = postprocess_character_sprite(result.image_path)
+            result.image_path = str(processed.output_path)
+            result.metadata = {
+                **metadata,
+                **processed.metadata,
+                "source_image_path": processed.metadata.get("source_path", result.image_path),
+            }
+            logger.debug(
+                "Post-processed sprite for %s:%s using %s",
+                character_id,
+                expression,
+                processed.metadata.get("removal_method", "unknown"),
+            )
+            return processed.metadata
+        except Exception as exc:
+            logger.warning(
+                "Sprite post-processing failed for %s:%s: %s",
+                character_id,
+                expression,
+                exc,
+            )
+            result.metadata = {
+                **metadata,
+                "postprocess_error": str(exc),
+            }
+            return {}
     
     async def generate_character_sprites(
         self,
@@ -191,6 +314,7 @@ class ImageGeneratorAgent(BaseAgent):
             character_id=character_id,
             character_name=character_name,
         )
+        merged_references = self._merge_references(kwargs.get("story_references"), kwargs.get("references"))
         
         provider = await self._get_provider()
         
@@ -209,11 +333,25 @@ class ImageGeneratorAgent(BaseAgent):
                     expression=expression,
                     style=self._art_style,
                     output_dir=char_dir,
+                    references=merged_references,
                 )
                 
                 if result.success:
+                    postprocess_metadata = self._postprocess_character_result(
+                        result,
+                        character_id=character_id,
+                        expression=expression,
+                    )
                     sprite_set.expressions[expression] = result.image_path
                     sprite_set.generation_prompts[expression] = result.prompt_used
+                    sprite_set.generation_metadata[expression] = self._build_asset_provenance(
+                        result,
+                        logical_key=f"character:{character_id}:{expression}",
+                        asset_type="character_expression",
+                        expression=expression,
+                        character_id=character_id,
+                        **postprocess_metadata,
+                    )
                     self._stats["total_images"] += 1
                     self._stats["estimated_cost_usd"] += result.cost_estimate_usd
                     logger.debug(f"  Generated {expression} expression")
@@ -227,11 +365,25 @@ class ImageGeneratorAgent(BaseAgent):
                         expression=expression,
                         style=self._art_style,
                         output_dir=char_dir,
+                        references=merged_references,
                     )
                     
                     if result.success:
+                        postprocess_metadata = self._postprocess_character_result(
+                            result,
+                            character_id=character_id,
+                            expression=expression,
+                        )
                         sprite_set.expressions[expression] = result.image_path
                         sprite_set.generation_prompts[expression] = result.prompt_used
+                        sprite_set.generation_metadata[expression] = self._build_asset_provenance(
+                            result,
+                            logical_key=f"character:{character_id}:{expression}",
+                            asset_type="character_expression",
+                            expression=expression,
+                            character_id=character_id,
+                            **postprocess_metadata,
+                        )
                         self._stats["total_images"] += 1
                         self._stats["estimated_cost_usd"] += result.cost_estimate_usd
                     else:
@@ -274,6 +426,11 @@ class ImageGeneratorAgent(BaseAgent):
                 "sprites_generated": len(sprite_set.expressions),
                 "sprites_failed": len(sprite_set.failed_expressions),
                 "prompts": sprite_set.generation_prompts,
+                "asset_provenance": sprite_set.generation_metadata,
+                "used_placeholder_images": any(
+                    item.get("placeholder", False)
+                    for item in sprite_set.generation_metadata.values()
+                ),
             }
         )
     
@@ -316,6 +473,7 @@ class ImageGeneratorAgent(BaseAgent):
             location_id=location_id,
             location_name=location_name,
         )
+        merged_references = self._merge_references(kwargs.get("story_references"), kwargs.get("references"))
         
         provider = await self._get_provider()
         
@@ -337,11 +495,19 @@ class ImageGeneratorAgent(BaseAgent):
                     mood=mood,
                     style=self._art_style,
                     output_dir=loc_dir,
+                    references=merged_references,
                 )
                 
                 if result.success:
                     bg_set.variants[variant] = result.image_path
                     bg_set.generation_prompts[variant] = result.prompt_used
+                    bg_set.generation_metadata[variant] = self._build_asset_provenance(
+                        result,
+                        logical_key=f"location:{location_id}:{variant}",
+                        asset_type="location_background",
+                        variant=variant,
+                        location_id=location_id,
+                    )
                     self._stats["total_images"] += 1
                     self._stats["estimated_cost_usd"] += result.cost_estimate_usd
                     logger.debug(f"  Generated {variant} background")
@@ -355,10 +521,18 @@ class ImageGeneratorAgent(BaseAgent):
                         mood=mood,
                         style=self._art_style,
                         output_dir=loc_dir,
+                        references=merged_references,
                     )
                     
                     if result.success:
                         bg_set.variants[variant] = result.image_path
+                        bg_set.generation_metadata[variant] = self._build_asset_provenance(
+                            result,
+                            logical_key=f"location:{location_id}:{variant}",
+                            asset_type="location_background",
+                            variant=variant,
+                            location_id=location_id,
+                        )
                         self._stats["total_images"] += 1
                     else:
                         self._stats["failed_generations"] += 1
@@ -391,6 +565,11 @@ class ImageGeneratorAgent(BaseAgent):
             metadata={
                 "backgrounds_generated": len(bg_set.variants),
                 "prompts": bg_set.generation_prompts,
+                "asset_provenance": bg_set.generation_metadata,
+                "used_placeholder_images": any(
+                    item.get("placeholder", False)
+                    for item in bg_set.generation_metadata.values()
+                ),
             }
         )
     
@@ -423,51 +602,77 @@ class ImageGeneratorAgent(BaseAgent):
         ui_dir.mkdir(parents=True, exist_ok=True)
         
         ui_assets = UIAssets()
+        title_result: Optional[ImageGenerationResult] = None
+        menu_result: Optional[ImageGenerationResult] = None
         
         logger.info(f"Generating UI assets for: {story_title}")
+        references = self._merge_references(kwargs.get("references"))
         
         # Generate title background
         try:
-            result = await provider.generate(
+            title_result = await provider.generate(
                 prompt=f"Visual novel title screen background, {story_setting} theme, "
                        f"atmospheric, dramatic lighting, no text, for game titled {story_title}",
                 negative_prompt="text, words, letters, title, logo",
                 size="1920x1080",
                 style=self._art_style,
                 filename_prefix="ui_title_bg",
+                references=references,
             )
             
-            if result.success:
-                ui_assets.title_background = result.image_path
+            if title_result.success:
+                ui_assets.title_background = title_result.image_path
                 self._stats["total_images"] += 1
-                self._stats["estimated_cost_usd"] += result.cost_estimate_usd
+                self._stats["estimated_cost_usd"] += title_result.cost_estimate_usd
                 
         except Exception as e:
             logger.error(f"Failed to generate title background: {e}")
         
         # Generate menu background
         try:
-            result = await provider.generate(
+            menu_result = await provider.generate(
                 prompt=f"Visual novel menu background, {story_setting} theme, "
                        f"subtle design, blurred background, elegant",
                 negative_prompt="text, characters, people",
                 size="1920x1080",
                 style=self._art_style,
                 filename_prefix="ui_menu_bg",
+                references=references,
             )
             
-            if result.success:
-                ui_assets.menu_background = result.image_path
+            if menu_result.success:
+                ui_assets.menu_background = menu_result.image_path
                 self._stats["total_images"] += 1
-                self._stats["estimated_cost_usd"] += result.cost_estimate_usd
+                self._stats["estimated_cost_usd"] += menu_result.cost_estimate_usd
                 
         except Exception as e:
             logger.error(f"Failed to generate menu background: {e}")
         
+        asset_provenance: Dict[str, Dict[str, Any]] = {}
+        if title_result and title_result.success:
+            asset_provenance["ui:title_background"] = self._build_asset_provenance(
+                title_result,
+                logical_key="ui:title_background",
+                asset_type="ui_background",
+            )
+        if menu_result and menu_result.success:
+            asset_provenance["ui:menu_background"] = self._build_asset_provenance(
+                menu_result,
+                logical_key="ui:menu_background",
+                asset_type="ui_background",
+            )
+
         return AgentResult(
             success=True,
             data=ui_assets,
-            metadata={"ui_images_generated": self._stats["total_images"]}
+            metadata={
+                "ui_images_generated": self._stats["total_images"],
+                "asset_provenance": asset_provenance,
+                "used_placeholder_images": any(
+                    item.get("placeholder", False)
+                    for item in asset_provenance.values()
+                ),
+            }
         )
     
     async def generate_cg(
@@ -558,6 +763,8 @@ class ImageGeneratorAgent(BaseAgent):
         
         all_character_assets: Dict[str, CharacterAssets] = {}
         all_location_assets: Dict[str, LocationAssets] = {}
+        asset_provenance: Dict[str, Dict[str, Any]] = {}
+        used_placeholder_images = False
         
         # Generate character sprites (can be parallelized with semaphore)
         max_concurrent = self._image_config.max_concurrent_generations
@@ -569,6 +776,9 @@ class ImageGeneratorAgent(BaseAgent):
                     character_id=char.get("id", ""),
                     character_name=char.get("name", ""),
                     character_description=char.get("description", ""),
+                    expressions=char.get("expressions"),
+                    references=char.get("references"),
+                    story_references=kwargs.get("story_references"),
                 )
         
         # Generate characters
@@ -581,6 +791,8 @@ class ImageGeneratorAgent(BaseAgent):
                 logger.error(f"Character generation failed for {char.get('name')}: {result}")
             elif result.success:
                 all_character_assets[char.get("id", "")] = result.data
+                self._merge_asset_provenance(asset_provenance, result.metadata.get("asset_provenance", {}) or {})
+                used_placeholder_images = used_placeholder_images or bool(result.metadata.get("used_placeholder_images"))
         
         # Generate backgrounds
         async def generate_loc_with_semaphore(loc: Dict[str, Any]):
@@ -589,6 +801,10 @@ class ImageGeneratorAgent(BaseAgent):
                     location_id=loc.get("id", ""),
                     location_name=loc.get("name", ""),
                     location_description=loc.get("description", ""),
+                    variants=loc.get("variants"),
+                    mood=loc.get("mood", "neutral"),
+                    references=loc.get("references"),
+                    story_references=kwargs.get("story_references"),
                 )
         
         logger.info("Generating location backgrounds...")
@@ -600,13 +816,25 @@ class ImageGeneratorAgent(BaseAgent):
                 logger.error(f"Background generation failed for {loc.get('name')}: {result}")
             elif result.success:
                 all_location_assets[loc.get("id", "")] = result.data
+                self._merge_asset_provenance(asset_provenance, result.metadata.get("asset_provenance", {}) or {})
+                used_placeholder_images = used_placeholder_images or bool(result.metadata.get("used_placeholder_images"))
         
         # Generate UI assets
         logger.info("Generating UI assets...")
-        ui_result = await self.generate_ui_assets(story_title, story_setting)
+        ui_result = await self.generate_ui_assets(
+            story_title,
+            story_setting,
+            references=kwargs.get("story_references"),
+        )
         ui_assets = ui_result.data if ui_result.success else UIAssets()
+        self._merge_asset_provenance(asset_provenance, ui_result.metadata.get("asset_provenance", {}) or {})
+        used_placeholder_images = used_placeholder_images or bool(ui_result.metadata.get("used_placeholder_images"))
         
         logger.info(f"Asset generation complete. Stats: {self._stats}")
+        placeholder_image_count = sum(
+            1 for metadata in asset_provenance.values()
+            if isinstance(metadata, dict) and metadata.get("placeholder")
+        )
         
         return AgentResult(
             success=True,
@@ -617,6 +845,13 @@ class ImageGeneratorAgent(BaseAgent):
             },
             metadata={
                 "stats": self._stats.copy(),
+                "asset_provenance": asset_provenance,
+                "used_placeholder_images": used_placeholder_images,
+                "placeholder_image_count": placeholder_image_count,
+                "live_image_count": max(0, len(asset_provenance) - placeholder_image_count),
+                "provider": self._image_config.provider,
+                "model": self._image_config.openrouter_image_model if self._image_config.provider == "openrouter" else "",
+                "style_guide": dict(self._style_guide),
             }
         )
     

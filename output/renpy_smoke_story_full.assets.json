@@ -1,0 +1,689 @@
+{
+    "story_id": "tiny_ren_py_smoke_test",
+    "generated_at": "2026-03-19T11:18:23.900055",
+    "manifest_version": "1.0",
+    "characters": {
+        "luna": {
+            "character_id": "luna",
+            "name": "Luna",
+            "portrait_neutral": "",
+            "portrait_happy": "output\\assets\\images\\characters\\luna\\char_luna_happy_1773919037696.png",
+            "portrait_sad": "",
+            "portrait_angry": "",
+            "portrait_surprised": "",
+            "portrait_thinking": "",
+            "portrait_embarrassed": "",
+            "additional_expressions": {},
+            "voice_id": null,
+            "voice_pitch": 1.0,
+            "appearance_description": "",
+            "age_group": "adult",
+            "gender": "neutral",
+            "style_tags": []
+        },
+        "kai": {
+            "character_id": "kai",
+            "name": "Kai",
+            "portrait_neutral": "output\\assets\\images\\characters\\kai\\char_kai_neutral_1773919048469.png",
+            "portrait_happy": "",
+            "portrait_sad": "",
+            "portrait_angry": "",
+            "portrait_surprised": "",
+            "portrait_thinking": "",
+            "portrait_embarrassed": "",
+            "additional_expressions": {},
+            "voice_id": null,
+            "voice_pitch": 1.0,
+            "appearance_description": "",
+            "age_group": "adult",
+            "gender": "neutral",
+            "style_tags": []
+        }
+    },
+    "locations": {
+        "moonlit_forest_clearing": {
+            "location_id": "moonlit_forest_clearing",
+            "name": "moonlit forest clearing",
+            "background_day": "",
+            "background_night": "output\\assets\\images\\backgrounds\\moonlit_forest_clearing\\bg_moonlit_forest_clearing_night_1773919069209.png",
+            "background_evening": "",
+            "background_default": "",
+            "background_variants": {},
+            "bgm_path": null,
+            "bgm_mood": "neutral",
+            "ambient_sfx": null,
+            "environment_type": "interior",
+            "setting_description": "",
+            "style_tags": []
+        },
+        "forest_edge": {
+            "location_id": "forest_edge",
+            "name": "forest edge",
+            "background_day": "",
+            "background_night": "",
+            "background_evening": "",
+            "background_default": "output\\assets\\images\\backgrounds\\forest_edge\\bg_forest_edge_day_1773919062773.png",
+            "background_variants": {},
+            "bgm_path": null,
+            "bgm_mood": "neutral",
+            "ambient_sfx": null,
+            "environment_type": "interior",
+            "setting_description": "",
+            "style_tags": []
+        }
+    },
+    "ui": {
+        "title_background": "output\\assets\\images\\ui_title_bg_1773919088105.png",
+        "menu_background": "output\\assets\\images\\ui_menu_bg_1773919103879.png",
+        "settings_background": "",
+        "save_load_background": "",
+        "dialogue_box": "",
+        "dialogue_box_style": "default",
+        "button_normal": "",
+        "button_hover": "",
+        "button_pressed": "",
+        "choice_box": "",
+        "choice_highlight": "",
+        "primary_color": "#FF69B4",
+        "secondary_color": "#00CED1",
+        "text_color": "#FFFFFF",
+        "shadow_color": "#000000",
+        "dialogue_font": "",
+        "ui_font": "",
+        "title_font": ""
+    },
+    "sounds": {
+        "sfx_click": "output\\assets\\audio\\sfx\\ui_click_placeholder.mp3",
+        "sfx_hover": "output\\assets\\audio\\sfx\\ui_hover_placeholder.mp3",
+        "sfx_select": "output\\assets\\audio\\sfx\\ui_select_placeholder.mp3",
+        "sfx_cancel": "output\\assets\\audio\\sfx\\ui_cancel_placeholder.mp3",
+        "sfx_text_blip": "output\\assets\\audio\\sfx\\ui_text_blip_placeholder.mp3",
+        "sfx_page_turn": "",
+        "sfx_attack": "",
+        "sfx_hit": "",
+        "sfx_critical": "",
+        "sfx_miss": "",
+        "sfx_heal": "",
+        "sfx_victory": "",
+        "sfx_defeat": "",
+        "sfx_door_open": "",
+        "sfx_footsteps": "",
+        "sfx_item_pickup": "",
+        "bgm_title": "",
+        "bgm_menu": "",
+        "bgm_battle": "",
+        "bgm_victory": "",
+        "bgm_gameover": ""
+    },
+    "art_style": "anime",
+    "style_prompt": "fantasy anime style, magical atmosphere, vibrant colors, Studio Ghibli meets Makoto Shinkai atmosphere, fantasy anime aesthetic, magical realism, detailed environmental storytelling, cinematic lighting, ethereal quality, soft focus backgrounds with sharp character details, color grading emphasizing blues and silvers with occasional magical gold accents",
+    "color_palette": [
+        "#1A1F2C",
+        "#4A5B7C",
+        "#8BA3CC",
+        "#B8D0EB",
+        "#E6F3FF"
+    ],
+    "style_guide": {
+        "art_style": "anime",
+        "style_prompt": "fantasy anime style, magical atmosphere, vibrant colors, Studio Ghibli meets Makoto Shinkai atmosphere, fantasy anime aesthetic, magical realism, detailed environmental storytelling, cinematic lighting, ethereal quality, soft focus backgrounds with sharp character details, color grading emphasizing blues and silvers with occasional magical gold accents",
+        "negative_prompt": "low quality, blurry, distorted, bad anatomy, text, watermark",
+        "color_palette": [
+            "#1A1F2C",
+            "#4A5B7C",
+            "#8BA3CC",
+            "#B8D0EB",
+            "#E6F3FF"
+        ],
+        "character_style_tags": [
+            "anime character design",
+            "soft fantasy clothing",
+            "ethereal appearance",
+            "detailed hair highlights",
+            "expressive eyes with star reflections",
+            "delicate features"
+        ],
+        "background_style_tags": [
+            "fantasy forest",
+            "moonlit atmosphere",
+            "soft painterly style",
+            "atmospheric perspective",
+            "detailed foliage",
+            "magical glow effects"
+        ],
+        "lighting_preference": "Strong moonlight as primary light source with cool blue/white tones, soft ambient fill from magical sources, dramatic shadows with gentle gradients, emphasis on rim lighting on characters against dark backgrounds",
+        "character_proportions": "standard anime proportions",
+        "eye_style": "large expressive anime eyes",
+        "environment_detail_level": "detailed",
+        "music_genre": "Ambient fantasy with ethereal vocals, featuring piano, strings, and subtle magical sound effects woven into the music",
+        "sfx_style": "clean digital"
+    },
+    "image_provider": "openrouter",
+    "image_model": "google/gemini-3.1-flash-image-preview",
+    "sound_provider": "placeholder,placeholder",
+    "placeholder_mode": false,
+    "placeholder_image_count": 0,
+    "live_image_count": 4,
+    "used_placeholder_images": false,
+    "used_placeholder_audio": true,
+    "all_image_assets_live": true,
+    "expected_image_count": 4,
+    "missing_image_count": 0,
+    "missing_image_keys": [],
+    "non_live_image_keys": [],
+    "asset_provenance": {
+        "character:luna:happy": {
+            "logical_key": "character:luna:happy",
+            "asset_type": "character_expression",
+            "path": "output\\assets\\images\\characters\\luna\\char_luna_happy_1773919037696.png",
+            "provider": "openrouter",
+            "placeholder": false,
+            "model": "google/gemini-3.1-flash-image-preview",
+            "generation_time_ms": 14293,
+            "cost_estimate_usd": 0.0,
+            "references_used": 0,
+            "usage": {
+                "prompt_tokens": 88,
+                "completion_tokens": 1461,
+                "total_tokens": 1549,
+                "cost": 0.068267,
+                "is_byok": false,
+                "prompt_tokens_details": {
+                    "cached_tokens": 0,
+                    "cache_write_tokens": 0,
+                    "audio_tokens": 0,
+                    "video_tokens": 0
+                },
+                "cost_details": {
+                    "upstream_inference_cost": 0.068267,
+                    "upstream_inference_prompt_cost": 4.4e-05,
+                    "upstream_inference_completions_cost": 0.068223
+                },
+                "completion_tokens_details": {
+                    "reasoning_tokens": 0,
+                    "image_tokens": 1120,
+                    "audio_tokens": 0
+                }
+            },
+            "expression": "happy",
+            "character_id": "luna"
+        },
+        "character:kai:neutral": {
+            "logical_key": "character:kai:neutral",
+            "asset_type": "character_expression",
+            "path": "output\\assets\\images\\characters\\kai\\char_kai_neutral_1773919048469.png",
+            "provider": "openrouter",
+            "placeholder": false,
+            "model": "google/gemini-3.1-flash-image-preview",
+            "generation_time_ms": 25064,
+            "cost_estimate_usd": 0.0,
+            "references_used": 0,
+            "usage": {
+                "prompt_tokens": 88,
+                "completion_tokens": 1524,
+                "total_tokens": 1612,
+                "cost": 0.068456,
+                "is_byok": false,
+                "prompt_tokens_details": {
+                    "cached_tokens": 0,
+                    "cache_write_tokens": 0,
+                    "audio_tokens": 0,
+                    "video_tokens": 0
+                },
+                "cost_details": {
+                    "upstream_inference_cost": 0.068456,
+                    "upstream_inference_prompt_cost": 4.4e-05,
+                    "upstream_inference_completions_cost": 0.068412
+                },
+                "completion_tokens_details": {
+                    "reasoning_tokens": 0,
+                    "image_tokens": 1120,
+                    "audio_tokens": 0
+                }
+            },
+            "expression": "neutral",
+            "character_id": "kai"
+        },
+        "location:moonlit_forest_clearing:night": {
+            "logical_key": "location:moonlit_forest_clearing:night",
+            "asset_type": "location_background",
+            "path": "output\\assets\\images\\backgrounds\\moonlit_forest_clearing\\bg_moonlit_forest_clearing_night_1773919069209.png",
+            "provider": "openrouter",
+            "placeholder": false,
+            "model": "google/gemini-3.1-flash-image-preview",
+            "generation_time_ms": 20733,
+            "cost_estimate_usd": 0.0,
+            "references_used": 0,
+            "usage": {
+                "prompt_tokens": 89,
+                "completion_tokens": 1491,
+                "total_tokens": 1580,
+                "cost": 0.0683575,
+                "is_byok": false,
+                "prompt_tokens_details": {
+                    "cached_tokens": 0,
+                    "cache_write_tokens": 0,
+                    "audio_tokens": 0,
+                    "video_tokens": 0
+                },
+                "cost_details": {
+                    "upstream_inference_cost": 0.0683575,
+                    "upstream_inference_prompt_cost": 4.45e-05,
+                    "upstream_inference_completions_cost": 0.068313
+                },
+                "completion_tokens_details": {
+                    "reasoning_tokens": 0,
+                    "image_tokens": 1120,
+                    "audio_tokens": 0
+                }
+            },
+            "variant": "night",
+            "location_id": "moonlit_forest_clearing"
+        },
+        "location:forest_edge:default": {
+            "logical_key": "location:forest_edge:default",
+            "asset_type": "location_background",
+            "path": "output\\assets\\images\\backgrounds\\forest_edge\\bg_forest_edge_day_1773919062773.png",
+            "provider": "openrouter",
+            "placeholder": false,
+            "model": "google/gemini-3.1-flash-image-preview",
+            "generation_time_ms": 14300,
+            "cost_estimate_usd": 0.0,
+            "references_used": 0,
+            "usage": {
+                "prompt_tokens": 84,
+                "completion_tokens": 1476,
+                "total_tokens": 1560,
+                "cost": 0.06831,
+                "is_byok": false,
+                "prompt_tokens_details": {
+                    "cached_tokens": 0,
+                    "cache_write_tokens": 0,
+                    "audio_tokens": 0,
+                    "video_tokens": 0
+                },
+                "cost_details": {
+                    "upstream_inference_cost": 0.06831,
+                    "upstream_inference_prompt_cost": 4.2e-05,
+                    "upstream_inference_completions_cost": 0.068268
+                },
+                "completion_tokens_details": {
+                    "reasoning_tokens": 0,
+                    "image_tokens": 1120,
+                    "audio_tokens": 0
+                }
+            },
+            "variant": "default",
+            "location_id": "forest_edge"
+        },
+        "ui:title_background": {
+            "logical_key": "ui:title_background",
+            "asset_type": "ui_background",
+            "path": "output\\assets\\images\\ui_title_bg_1773919088105.png",
+            "provider": "openrouter",
+            "placeholder": false,
+            "model": "google/gemini-3.1-flash-image-preview",
+            "generation_time_ms": 18895,
+            "cost_estimate_usd": 0.0,
+            "references_used": 0,
+            "usage": {
+                "prompt_tokens": 67,
+                "completion_tokens": 1577,
+                "total_tokens": 1644,
+                "cost": 0.0686045,
+                "is_byok": false,
+                "prompt_tokens_details": {
+                    "cached_tokens": 0,
+                    "cache_write_tokens": 0,
+                    "audio_tokens": 0,
+                    "video_tokens": 0
+                },
+                "cost_details": {
+                    "upstream_inference_cost": 0.0686045,
+                    "upstream_inference_prompt_cost": 3.35e-05,
+                    "upstream_inference_completions_cost": 0.068571
+                },
+                "completion_tokens_details": {
+                    "reasoning_tokens": 0,
+                    "image_tokens": 1120,
+                    "audio_tokens": 0
+                }
+            }
+        },
+        "ui:menu_background": {
+            "logical_key": "ui:menu_background",
+            "asset_type": "ui_background",
+            "path": "output\\assets\\images\\ui_menu_bg_1773919103879.png",
+            "provider": "openrouter",
+            "placeholder": false,
+            "model": "google/gemini-3.1-flash-image-preview",
+            "generation_time_ms": 15771,
+            "cost_estimate_usd": 0.0,
+            "references_used": 0,
+            "usage": {
+                "prompt_tokens": 52,
+                "completion_tokens": 1449,
+                "total_tokens": 1501,
+                "cost": 0.068213,
+                "is_byok": false,
+                "prompt_tokens_details": {
+                    "cached_tokens": 0,
+                    "cache_write_tokens": 0,
+                    "audio_tokens": 0,
+                    "video_tokens": 0
+                },
+                "cost_details": {
+                    "upstream_inference_cost": 0.068213,
+                    "upstream_inference_prompt_cost": 2.6e-05,
+                    "upstream_inference_completions_cost": 0.068187
+                },
+                "completion_tokens_details": {
+                    "reasoning_tokens": 0,
+                    "image_tokens": 1120,
+                    "audio_tokens": 0
+                }
+            }
+        }
+    },
+    "scene_asset_plan": {
+        "moonlit_forest_clearing_main": {
+            "location_id": "moonlit_forest_clearing",
+            "background_variant": "default",
+            "speaker": "luna",
+            "speaker_expression": "neutral",
+            "characters_visible": [
+                "luna"
+            ],
+            "character_expressions": {
+                "luna": "neutral"
+            },
+            "cg_image": ""
+        },
+        "moonlit_clearing_examine": {
+            "location_id": "moonlit_forest_clearing",
+            "background_variant": "default",
+            "speaker": "luna",
+            "speaker_expression": "neutral",
+            "characters_visible": [
+                "luna"
+            ],
+            "character_expressions": {
+                "luna": "neutral"
+            },
+            "cg_image": ""
+        },
+        "dialogue_luna_greeting": {
+            "location_id": "moonlit_forest_clearing",
+            "background_variant": "night",
+            "speaker": "luna",
+            "speaker_expression": "happy",
+            "characters_visible": [
+                "luna"
+            ],
+            "character_expressions": {
+                "luna": "happy"
+            },
+            "cg_image": ""
+        },
+        "dialogue_luna_who": {
+            "location_id": "moonlit_forest_clearing",
+            "background_variant": "night",
+            "speaker": "luna",
+            "speaker_expression": "neutral",
+            "characters_visible": [
+                "luna"
+            ],
+            "character_expressions": {
+                "luna": "neutral"
+            },
+            "cg_image": ""
+        },
+        "dialogue_luna_place": {
+            "location_id": "moonlit_forest_clearing",
+            "background_variant": "night",
+            "speaker": "luna",
+            "speaker_expression": "neutral",
+            "characters_visible": [
+                "luna"
+            ],
+            "character_expressions": {
+                "luna": "neutral"
+            },
+            "cg_image": ""
+        },
+        "dialogue_luna_kai": {
+            "location_id": "moonlit_forest_clearing",
+            "background_variant": "default",
+            "speaker": "luna",
+            "speaker_expression": "neutral",
+            "characters_visible": [
+                "luna",
+                "kai"
+            ],
+            "character_expressions": {
+                "luna": "neutral",
+                "kai": "neutral"
+            },
+            "cg_image": ""
+        },
+        "dialogue_luna_guidance": {
+            "location_id": "moonlit_forest_clearing",
+            "background_variant": "night",
+            "speaker": "luna",
+            "speaker_expression": "neutral",
+            "characters_visible": [
+                "luna",
+                "kai"
+            ],
+            "character_expressions": {
+                "luna": "neutral",
+                "kai": "neutral"
+            },
+            "cg_image": ""
+        },
+        "dialogue_luna_flower_path": {
+            "location_id": "moonlit_forest_clearing",
+            "background_variant": "night",
+            "speaker": "luna",
+            "speaker_expression": "happy",
+            "characters_visible": [
+                "luna"
+            ],
+            "character_expressions": {
+                "luna": "happy"
+            },
+            "cg_image": ""
+        },
+        "dialogue_luna_kai_path": {
+            "location_id": "moonlit_forest_clearing",
+            "background_variant": "default",
+            "speaker": "luna",
+            "speaker_expression": "neutral",
+            "characters_visible": [
+                "luna",
+                "kai"
+            ],
+            "character_expressions": {
+                "luna": "neutral",
+                "kai": "neutral"
+            },
+            "cg_image": ""
+        },
+        "forest_edge_arrival": {
+            "location_id": "forest_edge",
+            "background_variant": "default",
+            "speaker": "kai",
+            "speaker_expression": "neutral",
+            "characters_visible": [
+                "kai"
+            ],
+            "character_expressions": {
+                "kai": "neutral"
+            },
+            "cg_image": ""
+        },
+        "forest_edge_kai_dialogue": {
+            "location_id": "forest_edge",
+            "background_variant": "default",
+            "speaker": "kai",
+            "speaker_expression": "neutral",
+            "characters_visible": [
+                "kai"
+            ],
+            "character_expressions": {
+                "kai": "neutral"
+            },
+            "cg_image": ""
+        },
+        "forest_edge_kai_origin": {
+            "location_id": "forest_edge",
+            "background_variant": "default",
+            "speaker": "",
+            "speaker_expression": "neutral",
+            "characters_visible": [
+                "luna",
+                "kai"
+            ],
+            "character_expressions": {
+                "luna": "neutral",
+                "kai": "neutral"
+            },
+            "cg_image": ""
+        },
+        "forest_edge_kai_home": {
+            "location_id": "forest_edge",
+            "background_variant": "default",
+            "speaker": "kai",
+            "speaker_expression": "neutral",
+            "characters_visible": [
+                "kai"
+            ],
+            "character_expressions": {
+                "kai": "neutral"
+            },
+            "cg_image": ""
+        },
+        "forest_edge_thanks": {
+            "location_id": "forest_edge",
+            "background_variant": "default",
+            "speaker": "kai",
+            "speaker_expression": "neutral",
+            "characters_visible": [
+                "kai"
+            ],
+            "character_expressions": {
+                "kai": "neutral"
+            },
+            "cg_image": ""
+        },
+        "forest_edge_observation": {
+            "location_id": "forest_edge",
+            "background_variant": "default",
+            "speaker": "",
+            "speaker_expression": "neutral",
+            "characters_visible": [],
+            "character_expressions": {},
+            "cg_image": ""
+        },
+        "forest_edge_exit_together": {
+            "location_id": "forest_edge",
+            "background_variant": "default",
+            "speaker": "kai",
+            "speaker_expression": "neutral",
+            "characters_visible": [
+                "kai"
+            ],
+            "character_expressions": {
+                "kai": "neutral"
+            },
+            "cg_image": ""
+        },
+        "forest_edge_farewell": {
+            "location_id": "forest_edge",
+            "background_variant": "default",
+            "speaker": "kai",
+            "speaker_expression": "neutral",
+            "characters_visible": [
+                "kai"
+            ],
+            "character_expressions": {
+                "kai": "neutral"
+            },
+            "cg_image": ""
+        },
+        "forest_edge_final_pause": {
+            "location_id": "forest_edge",
+            "background_variant": "default",
+            "speaker": "kai",
+            "speaker_expression": "neutral",
+            "characters_visible": [
+                "kai"
+            ],
+            "character_expressions": {
+                "kai": "neutral"
+            },
+            "cg_image": ""
+        },
+        "moonlit_forest_clearing_return": {
+            "location_id": "forest_edge",
+            "background_variant": "default",
+            "speaker": "kai",
+            "speaker_expression": "neutral",
+            "characters_visible": [
+                "kai"
+            ],
+            "character_expressions": {
+                "kai": "neutral"
+            },
+            "cg_image": ""
+        },
+        "moonlit_forest_clearing_final_return": {
+            "location_id": "forest_edge",
+            "background_variant": "default",
+            "speaker": "",
+            "speaker_expression": "neutral",
+            "characters_visible": [],
+            "character_expressions": {},
+            "cg_image": ""
+        },
+        "start": {
+            "location_id": "moonlit_forest_clearing",
+            "background_variant": "default",
+            "speaker": "",
+            "speaker_expression": "neutral",
+            "characters_visible": [
+                "luna"
+            ],
+            "character_expressions": {
+                "luna": "neutral"
+            },
+            "cg_image": ""
+        },
+        "end": {
+            "location_id": "",
+            "background_variant": "default",
+            "speaker": "kai",
+            "speaker_expression": "neutral",
+            "characters_visible": [
+                "kai"
+            ],
+            "character_expressions": {
+                "kai": "neutral"
+            },
+            "cg_image": ""
+        },
+        "game_over": {
+            "location_id": "moonlit_forest_clearing",
+            "background_variant": "default",
+            "speaker": "",
+            "speaker_expression": "sad",
+            "characters_visible": [],
+            "character_expressions": {},
+            "cg_image": ""
+        }
+    },
+    "warnings": [],
+    "total_images": 6,
+    "total_audio": 17,
+    "generation_cost_usd": 0.0
+}

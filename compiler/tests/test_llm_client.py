@@ -154,16 +154,16 @@ class TestLLMConfig:
         
         assert config.api_url == "https://llm.chutes.ai/v1/chat/completions"
         assert config.model == "deepseek-ai/DeepSeek-V3.2-TEE"
-        assert config.max_tokens == 4096
+        assert config.max_tokens == 32768
         assert config.temperature == 0.7
     
     def test_config_api_token(self):
         """Test API token configuration."""
         config = LLMConfig()
         
-        # Should have default token or from environment
+        # Token comes from the environment or .env when configured.
         assert config.api_token is not None
-        assert len(config.api_token) > 0
+        assert isinstance(config.api_token, str)
     
     def test_config_retry_settings(self):
         """Test retry settings."""
@@ -171,5 +171,5 @@ class TestLLMConfig:
         
         assert config.max_retries == 3
         assert config.retry_delay == 1.0
-        assert config.timeout == 120.0
+        assert config.timeout == 100000.0
 

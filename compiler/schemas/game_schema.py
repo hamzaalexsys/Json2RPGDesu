@@ -143,6 +143,22 @@ class SceneAssets(BaseModel):
     is_cg_scene: bool = Field(False, description="Whether this scene shows a CG")
 
 
+class VisualStyleGuide(BaseModel):
+    """Persisted story-level art direction used for asset generation."""
+    art_style: str = Field("anime", description="Primary art style preset")
+    style_prompt: str = Field("", description="Global positive style prompt")
+    negative_prompt: str = Field("", description="Global negative style prompt")
+    color_palette: List[str] = Field(default_factory=list, description="Story color palette")
+    character_style_tags: List[str] = Field(default_factory=list, description="Character-specific style tags")
+    background_style_tags: List[str] = Field(default_factory=list, description="Background-specific style tags")
+    lighting_preference: str = Field("", description="Preferred global lighting direction")
+    character_proportions: str = Field("", description="Character proportion guidance")
+    eye_style: str = Field("", description="Character eye-style guidance")
+    environment_detail_level: str = Field("", description="Background detail guidance")
+    music_genre: str = Field("", description="Music direction")
+    sfx_style: str = Field("", description="Sound-effects direction")
+
+
 class UIAssets(BaseModel):
     """UI-related visual assets for the Visual Novel."""
     # Menu backgrounds
@@ -216,6 +232,7 @@ class AssetManifest(BaseModel):
     """Complete manifest of all generated assets for a story."""
     story_id: str = Field(..., description="Story identifier")
     generated_at: str = Field("", description="ISO timestamp of generation")
+    manifest_version: str = Field("1.0", description="Asset manifest schema version")
     
     # Asset collections
     characters: Dict[str, CharacterAssets] = Field(
@@ -233,6 +250,31 @@ class AssetManifest(BaseModel):
     art_style: str = Field("anime", description="Art style used for generation")
     style_prompt: str = Field("", description="Base style prompt used")
     color_palette: List[str] = Field(default_factory=list, description="Color palette hex codes")
+    style_guide: VisualStyleGuide = Field(default_factory=VisualStyleGuide, description="Persisted global style guide")
+
+    # Provider provenance
+    image_provider: str = Field("", description="Image provider used for this run")
+    image_model: str = Field("", description="Image model used for this run")
+    sound_provider: str = Field("", description="Audio provider summary for this run")
+    placeholder_mode: bool = Field(False, description="Whether placeholder image mode was active")
+    placeholder_image_count: int = Field(0, description="Number of placeholder images in the manifest")
+    live_image_count: int = Field(0, description="Number of confirmed live images in the manifest")
+    used_placeholder_images: bool = Field(False, description="Whether any image assets used placeholders")
+    used_placeholder_audio: bool = Field(False, description="Whether any audio assets used placeholders")
+    all_image_assets_live: bool = Field(False, description="Whether all image assets are confirmed live")
+    expected_image_count: int = Field(0, description="Number of required image assets derived from the scene plan")
+    missing_image_count: int = Field(0, description="Number of required image assets missing from provenance")
+    missing_image_keys: List[str] = Field(default_factory=list, description="Required image logical keys that were not generated")
+    non_live_image_keys: List[str] = Field(default_factory=list, description="Required image logical keys that resolved to placeholders or missing files")
+    asset_provenance: Dict[str, Dict[str, Any]] = Field(
+        default_factory=dict,
+        description="Logical asset id -> provider/provenance metadata"
+    )
+    scene_asset_plan: Dict[str, Any] = Field(
+        default_factory=dict,
+        description="Scene-level mapping of resolved backgrounds and character states",
+    )
+    warnings: List[str] = Field(default_factory=list, description="Generation warnings")
     
     # Generation statistics
     total_images: int = Field(0, description="Total images generated")
@@ -306,7 +348,7 @@ class Combat(BaseModel):
     """Combat encounter definition."""
     name: str = Field(..., min_length=1, max_length=256, description="Enemy name")
     health: int = Field(..., ge=1, le=10000, description="Enemy HP")
-    attack: int = Field(..., ge=1, le=500, description="Enemy attack power")
+    attack: int = Field(..., ge=1, le=100, description="Enemy attack power")
     defense: int = Field(..., ge=0, le=200, description="Enemy defense")
     color: str = Field("red", description="Display color for enemy")
     
@@ -478,6 +520,7 @@ class Scene(BaseModel):
     area_type: Optional[str] = Field(None, description="Area type for encounters")
     available_items: List[str] = Field(default_factory=list, description="Items available in scene")
     npcs: List[str] = Field(default_factory=list, description="NPCs present in scene")
+    metadata: Dict[str, Any] = Field(default_factory=dict, description="Raw scene metadata preserved from generators")
     
     # Narrative structure
     is_branch_point: bool = Field(False, description="Is this a major branching point")
@@ -518,6 +561,7 @@ class Scene(BaseModel):
     bgm_action: str = Field("continue", description="BGM action: play, stop, fade_out, continue")
     sfx: List[str] = Field(default_factory=list, description="Sound effects to play on scene enter")
     ambient_sound: Optional[str] = Field(None, description="Ambient sound loop")
+    voice: Optional[str] = Field(None, description="Voice line file path to play for this dialogue")
     
     # Visual effects
     screen_effect: Optional[str] = Field(None, description="Screen effect: shake, flash, fade, etc.")
@@ -742,6 +786,13 @@ class StoryConfig(BaseModel):
         description="Location ID -> variant -> background path mapping"
     )
 
+    # Persisted VN style and asset-manifest metadata
+    style_guide: VisualStyleGuide = Field(
+        default_factory=VisualStyleGuide,
+        description="Global art direction used for scene planning and asset generation"
+    )
+    asset_manifest_path: str = Field("", description="Path to the persisted asset manifest sidecar")
+
 
 class Story(BaseModel):
     """
@@ -826,4 +877,3 @@ class Story(BaseModel):
             scene_id: scene.get_all_scene_refs()
             for scene_id, scene in self.scenes.items()
         }
-
